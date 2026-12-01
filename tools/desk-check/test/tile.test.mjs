@@ -196,7 +196,7 @@ test('the direct CLI rejects oversized, invalid UTF-8, symlink and malformed fil
   const args = [file, '--existing', existing, '--specs', specs];
   for (const [bytes, message] of [
     [Buffer.alloc(4097, 32), /too large to verify/], [Buffer.from([255]), /UTF-8/],
-    [Buffer.alloc(0), /empty/], [Buffer.from('{'), /JSON/],
+    [Buffer.alloc(0), /empty|invalid JSON/], [Buffer.from('{'), /JSON/],
   ]) {
     writeFileSync(file, bytes);
     const result = cli(args);

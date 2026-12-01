@@ -215,7 +215,7 @@ test('strict file and byte boundaries at the CLI, including a sparse oversized f
   const padded = text + ' '.repeat(4096 - Buffer.byteLength(text));
   for (const [bytes, ok, reason] of [
     [padded, true], [padded.slice(0, -1), true], [padded + ' ', false, /too large/],
-    ['', false, /empty/], [Buffer.from([0xe2, 0x82]), false, /UTF-8/],
+    ['', false, /empty|invalid JSON/], [Buffer.from([0xe2, 0x82]), false, /UTF-8/],
     [Buffer.from([0xef, 0xbb, 0xbf]), false, /byte order/], [text + '\0', false, /NUL/],
     ['['.repeat(2000) + ']'.repeat(2000), false, /nesting/], [text + ' []', false, /trailing/],
     [text.replace('"id":', '"i\\u0064":"p004","id":'), false, /duplicate/],

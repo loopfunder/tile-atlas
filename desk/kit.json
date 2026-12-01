@@ -1,0 +1,22 @@
+{
+  "version": 1,
+  "catalog": "tiles",
+  "index": "tiles/index.json",
+  "checker": "tile.mjs",
+  "stage": "tile",
+  "registry": "build-tiles-index.mjs",
+  "seedIds": [
+    "p001",
+    "p002",
+    "p003"
+  ],
+  "specs": true,
+  "pages": [
+    "index.html",
+    "src",
+    "tiles",
+    "LICENSE",
+    "LICENSE-TILES",
+    "NOTICE"
+  ]
+}
