@@ -114,3 +114,27 @@ summary { padding: 13px 0; color: var(--label); } summary span:first-child { fon
   .tile-link { grid-template-columns: 52px 1fr auto; }.entry-copy .eyebrow { font-size: .61rem; }
   .join,.footer { align-items: flex-start; flex-direction: column; }.join { padding-block: 26px; gap: 15px; }
 }
+
+.field-note { margin: 14px 0 9px; font: 1rem/1.5 var(--serif); }
+.pigment-strip { display: flex; height: 10px; overflow: hidden; border: 1px solid var(--line); }
+.paint-key summary,.slot-needs summary { padding: 8px 0; font-size: .83rem; }
+.pigment-list { padding: 0; margin-bottom: 10px; list-style: none; display: grid; gap: 4px; }
+.pigment-list li { display: flex; align-items: center; gap: 8px; font-size: .8rem; }
+.amount { margin-left: auto; color: var(--mute); font: .72rem var(--mono); }
+.commissions { margin-block: 32px; }
+.slot-heading { display: flex; align-items: end; justify-content: space-between; gap: 10px; margin-bottom: 16px; }
+.slot-heading label { font-size: .85rem; color: var(--mute); }
+.slot-heading select { padding: 7px; color: var(--ink); background: var(--card); border: 1px solid var(--line); font: inherit; }
+#open-slots { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 298px), 1fr)); gap: 14px; padding: 0; list-style: none; }
+.slot-card { display: grid; grid-template-columns: minmax(64px,32%) 1fr; grid-template-rows: auto auto 1fr auto; gap: 10px 14px; align-content: start; padding: 16px; background: var(--card); border: 1px solid var(--line); }
+.study { width: 100%; border-radius: 2px; image-rendering: pixelated; align-self: center; }
+.slot-copy { align-self: center; }
+.slot-copy h3 { margin: 4px 0 6px; font-size: 1.35rem; }
+.effort { font: .72rem/1.4 var(--mono); color: var(--mute); }
+.slot-summary,.slot-needs,.slot-link { grid-column: 1/-1; }
+.slot-summary { font-size: .9rem; line-height: 1.55; }
+.slot-needs { border-top: 1px solid var(--line); }
+.slot-needs ul { padding-left: 18px; font-size: .83rem; }
+.slot-needs .quiet { margin-top: 8px; }
+.slot-link { color: var(--label); font-size: .82rem; font-weight: 650; justify-self: start; }
+@media (max-width: 420px) { .bar-tools { gap: 7px; font-size: .75rem; } }

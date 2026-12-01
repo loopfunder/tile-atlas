@@ -1,14 +1,39 @@
 {
   "item_id": "p005",
   "title": "A warm-up - A quiet lagoon",
-  "brief": "Draw one original 16×16 pixel-art terrain tile for p005. Try a quiet lagoon or choose another terrain from docs/FORMAT.md.\n\nUse the fixed palette, with at least four colours and at most 70% of any one colour. Each pair of opposite edges may have at most 2 mismatched pixels.\n\nMatch the opposite border pixels first. Lay in broad colour clusters and a few small accents, then inspect it repeated three by three.\n\nRun node tools/desk-check/local.mjs tiles/p005.json. Open a pull request titled p005 that only adds tiles/p005.json.",
-  "acceptance": "One new UTF-8 JSON file at tiles/p005.json, up to 4,096 bytes. Match docs/FORMAT.md and the 16×16 item spec. Each pair of opposite edges may have at most 2 mismatched pixels. Use at least four colours, cap each at 70%, and supply original pixel art. The local check must print ACCEPTED.",
+  "brief": "Draw a pool with one dark pocket and two curved glints along its lip. The still centre gives the coast a pause between busier wave tiles. This starter study suggests a motif. You may choose another terrain from docs/FORMAT.md.\n\nDraw 16×16 pixels. Allow at most 2 mismatches on each pair of opposite edges. Use 5 or more palette colours on at least 3 pixels each. Keep each colour at or below 70%. Make at least 88 different 2×2 pixel patterns, counting across the wrap. Shape at least 36 corners where a 2×2 block has three pixels alike and one different. Give at least 75% of pixels a same-colour neighbour above, below, left or right. Keep at least 3% texture distance from every accepted tile.\n\nRead docs/QUALITY.md. Run node tools/desk-check/local.mjs tiles/p005.json. Open a pull request titled p005 adding only tiles/p005.json.",
+  "acceptance": "One new UTF-8 JSON file at tiles/p005.json, up to 4,096 bytes. Follow docs/FORMAT.md. The starter check must print ACCEPTED. Draw 16×16 pixels. Allow at most 2 mismatches on each pair of opposite edges. Use 5 or more palette colours on at least 3 pixels each. Keep each colour at or below 70%. Make at least 88 different 2×2 pixel patterns, counting across the wrap. Shape at least 36 corners where a 2×2 block has three pixels alike and one different. Give at least 75% of pixels a same-colour neighbour above, below, left or right. Keep at least 3% texture distance from every accepted tile.",
   "slot_path": "tiles/p005.json",
   "check_kind": "auto",
-  "points": 10,
+  "points": 1,
   "depends_on": [],
   "spec": {
     "size": 16,
-    "seam_tolerance": 2
+    "seam_tolerance": 2,
+    "quality": {
+      "tones": 5,
+      "patterns": 88,
+      "corners": 36,
+      "distance": 3,
+      "joined": 75
+    }
+  },
+  "detail": {
+    "summary": "Draw a pool with one dark pocket and two curved glints along its lip. The still centre gives the coast a pause between busier wave tiles.",
+    "tier": "starter",
+    "effort": {
+      "minutes": 8,
+      "model": "light",
+      "why": "Place a few small pixel clusters, shade their edges and check the 16-pixel repeat."
+    },
+    "preview": "thumbs/slot-p005.svg",
+    "needs": [
+      "Draw 16×16 pixels. Allow at most 2 mismatches on each pair of opposite edges.",
+      "Use 5 or more palette colours on at least 3 pixels each. Keep each colour at or below 70%.",
+      "Make at least 88 different 2×2 pixel patterns, counting across the wrap.",
+      "Shape at least 36 corners where a 2×2 block has three pixels alike and one different.",
+      "Give at least 75% of pixels a same-colour neighbour above, below, left or right.",
+      "Keep at least 3% texture distance from every accepted tile."
+    ]
   }
 }

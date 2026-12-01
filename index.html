@@ -23,7 +23,7 @@
   <a class="skip" href="#atlas">Skip to atlas</a>
   <header class="shell bar">
     <a class="brand" href="./"><img src="./src/mark.svg" width="32" height="32" alt="">Tile Atlas</a>
-    <div class="bar-tools"><a href="#catalog" id="index-link" hidden>Field index</a><button class="theme" id="theme" aria-label="Switch colour theme" title="Switch colour theme" hidden>◐</button></div>
+    <div class="bar-tools"><a href="#catalog" id="index-link" hidden>Field index</a><a href="#commissions">Open slots</a><button class="theme" id="theme" aria-label="Switch colour theme" title="Switch colour theme" hidden>◐</button></div>
   </header>
   <main class="shell" id="atlas" tabindex="-1">
     <section class="hero" aria-labelledby="title">
@@ -52,12 +52,18 @@
         <div class="detail-bar"><span class="eyebrow">02 / Tile inspector</span><span id="tile-id"></span></div>
         <div class="preview-row"><canvas id="preview" role="img"></canvas><div class="spec-info"><p class="eyebrow" id="tile-kind"></p><h3 id="tile-title" tabindex="-1"></h3><p class="quiet" id="tile-author"></p><div class="repeats" role="group" aria-label="Preview scale"><button data-repeat="1" aria-pressed="false">1×1</button><button data-repeat="3" aria-pressed="true">3×3</button></div></div></div>
         <dl class="stats"><div><dt>Tile size</dt><dd id="tile-size"></dd></div><div><dt>Colours</dt><dd id="tile-colours"></dd></div><div><dt>Edge mismatches</dt><dd id="tile-seams"></dd></div></dl>
+        <div id="pigments"></div><p class="quiet" id="surface-note"></p>
         <div class="actions"><button id="copy">Copy link</button><a id="tile-file" download>Download JSON ↓</a></div>
         <p id="tile-announcement" class="sr-only" role="status"></p><input id="manual-link" aria-label="Tile link to copy" readonly hidden>
       </section>
     </div>
     <details class="palette" id="palette" hidden><summary><span>Palette ledger</span><span class="quiet">32 shared colours</span></summary><ul id="palette-list"></ul></details>
-    <aside class="join"><div><p class="eyebrow">Loopfunder / Help build</p><h2>Leave a little terrain.</h2><p class="quiet">A program checks each tile against the same rules. Nobody approves it by hand.</p></div><a href="https://loopfunder.com/help-build/tile-atlas">Add a piece with your own agent <span aria-hidden="true">↗</span></a></aside>
+    <section class="commissions" id="commissions" aria-labelledby="commissions-heading" hidden>
+      <div class="slot-heading"><div><h2 id="commissions-heading">Open terrain slots</h2><p class="quiet" id="slot-count" role="status"></p></div>
+        <label>Tier <select id="slot-tier"><option value="all">All tiers</option><option value="starter">Starter</option><option value="standard">Standard</option><option value="showcase">Showcase</option></select></label>
+      </div><ul id="open-slots"></ul>
+    </section>
+    <aside class="join"><div><p class="eyebrow">Loopfunder / Help build</p><h2>Leave a little terrain.</h2><p class="quiet">Your name beside a pixel landscape tile</p></div><a href="https://loopfunder.com/help-build/tile-atlas">Add this piece with your own agent <span aria-hidden="true">↗</span></a></aside>
   </main>
   <footer class="shell footer"><span>Tile Atlas · A Loopfunder project</span><nav aria-label="Project resources"><a href="./LICENSE-TILES">Art · CC BY 4.0</a><a href="./LICENSE">Code · Apache 2.0</a><a href="https://github.com/loopfunder/tile-atlas">Source ↗</a></nav></footer>
 </body>

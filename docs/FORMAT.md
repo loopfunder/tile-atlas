@@ -17,7 +17,9 @@ nested container, a byte order mark, and raw NUL bytes are rejected.
 
 ## Complete example
 
-This is the merged seed at `tiles/p001.json`. Use your assigned ID and draw your own pixels for a contribution.
+The [quality guide](QUALITY.md) gives each tier’s measured limits, passing examples and local checks.
+
+This historical format example is the founding tile at `tiles/p001.json`. Its 69 distinct patches fall nineteen short of the current starter floor. See the [current starter drawing](seeds/p001.json).
 
 ```json
 {
@@ -77,8 +79,7 @@ can still produce a visible stripe or awkward repetition.
 The checker rejects an exact match with any merged tile of the same size after
 any combination of quarter turns, mirrors and horizontal and vertical shifts
 with wraparound. It compares every pixel and ignores ID, title and kind for
-this test. Palette swaps, resizing and small pixel changes fall outside this
-comparison. Submit original art you have the rights to license.
+this test. The additional [texture distance check](QUALITY.md) measures colour-independent shapes across three scales, including between grid sizes. Submit original art you have the rights to license.
 
 ## Run the check
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, symlinkSync } from 'node:fs';
+import { cpSync, mkdtempSync, readFileSync, rmSync, writeFileSync, mkdirSync, symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import test from 'node:test';
 import { createHash } from 'node:crypto';
@@ -10,6 +10,8 @@ import { sample, setPixel, spec, tightSpec } from '../../../test/tile-fixtures.m
 const root = fileURLToPath(new URL('../../../', import.meta.url));
 const load = () => import('../tile.mjs');
 const id = 'p004';
+const currentSpec = JSON.parse(readFileSync(join(root, 'desk/items/p004.json'))).spec;
+const currentDrawing = { ...JSON.parse(readFileSync(join(root, 'test/quality-witnesses/passing/p004.json'))), id };
 const check = async (input, options = {}) => {
   const { checkTile } = await load();
   const text = typeof input === 'string' ? input : JSON.stringify(input);
@@ -120,7 +122,7 @@ function scratch(t) {
   const specs = join(dir, 'specs');
   mkdirSync(existing);
   mkdirSync(specs);
-  writeFileSync(join(specs, 'p004.json'), JSON.stringify({ item_id: id, slot_path: 'tiles/p004.json', spec }));
+  writeFileSync(join(specs, 'p004.json'), JSON.stringify({ item_id: id, slot_path: 'tiles/p004.json', spec: currentSpec }));
   return { dir, existing, specs };
 }
 
@@ -129,12 +131,12 @@ const cli = (args) => spawnSync(process.execPath, ['tools/desk-check/tile.mjs', 
 test('base data failures are closed and cannot silently exclude a merged tile', async (t) => {
   const { loadSpec, loadExistingKeys } = await load();
   const { existing, specs } = scratch(t);
-  assert.deepEqual(loadSpec(specs, id), spec);
+  assert.deepEqual(loadSpec(specs, id), currentSpec);
   assert.throws(() => loadSpec(specs, '../x'), /invalid item id/);
   assert.throws(() => loadSpec(specs, 'p005'), /no item spec/);
   const item = join(specs, 'p004.json');
-  for (const settings of [null, {}, { size: 17, seam_tolerance: 1 }, { size: 16, seam_tolerance: -1 },
-    { size: 16, seam_tolerance: 3 }, { size: 16, seam_tolerance: '1' }, { ...spec, extra: 0 }]) {
+  for (const settings of [null, {}, spec, { ...currentSpec, size: 17 }, { ...currentSpec, seam_tolerance: -1 },
+    { ...currentSpec, seam_tolerance: 3 }, { ...currentSpec, seam_tolerance: '1' }, { ...currentSpec, extra: 0 }]) {
     writeFileSync(item, JSON.stringify({ item_id: id, slot_path: 'tiles/p004.json', spec: settings }));
     assert.throws(() => loadSpec(specs, id), /spec/);
   }
@@ -160,7 +162,7 @@ test('CI reads only the fixed extracted file and base spec, with a fail-closed f
   const gate = join(dir, 'gate.json');
   const submission = join(dir, 'submission.json');
   const args = ['--gate', gate, '--out', dir, '--existing', existing, '--specs', specs];
-  const body = JSON.stringify(sample());
+  const body = JSON.stringify(currentDrawing);
   const metadata = { kind: 'add', file: 'submission.json', item_id: id, path: 'tiles/p004.json',
     bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') };
   const verdict = () => JSON.parse(readFileSync(join(dir, 'verdict.json'), 'utf8'));
@@ -169,7 +171,7 @@ test('CI reads only the fixed extracted file and base spec, with a fail-closed f
   writeFileSync(gate, JSON.stringify(metadata));
   const accepted = cli(args);
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
-  assert.match(accepted.stdout, /ACCEPTED: p004 \(16 x 16, 4 colours,/);
+  assert.match(accepted.stdout, /ACCEPTED: p004 \(16 x 16, 6 colours,/);
   assert.equal(final().status, 0);
   for (const change of [{ file: '../p004.json' }, { item_id: 'p005' }, { path: 'tiles/p005.json' },
     { kind: 'bogus' }, { bytes: 0 }, { sha256: '0'.repeat(64) }]) {
@@ -179,7 +181,7 @@ test('CI reads only the fixed extracted file and base spec, with a fail-closed f
     assert.equal(final().status, 1);
   }
   writeFileSync(gate, JSON.stringify(metadata));
-  writeFileSync(join(specs, 'p004.json'), JSON.stringify({ item_id: id, slot_path: 'tiles/p004.json', spec: tightSpec }));
+  writeFileSync(join(specs, 'p004.json'), JSON.stringify({ item_id: id, slot_path: 'tiles/p004.json', spec: { ...tightSpec, quality: currentSpec.quality } }));
   assert.match(cli(args).stdout, /exactly 32 rows/);
   writeFileSync(gate, JSON.stringify({ kind: 'remove', item_id: id, path: 'tiles/p004.json' }));
   rmSync(submission);
@@ -208,10 +210,16 @@ test('the direct CLI rejects oversized, invalid UTF-8, symlink and malformed fil
   assert.match(cli(args).stdout, /regular file/);
 });
 
-test('the contributor wrapper accepts a real slot without mistaking it for a copy of itself', () => {
-  const result = spawnSync(process.execPath, ['tools/desk-check/local.mjs', 'tiles/p001.json'], {
-    cwd: root, encoding: 'utf8',
+test('the contributor wrapper accepts its own slot in a fixed local checkout', (t) => {
+  const { dir } = scratch(t);
+  for (const path of ['tools/desk-check', 'src/palette.json', 'desk/project.json', 'desk/items/p004.json']) {
+    cpSync(join(root, path), join(dir, path), { recursive: true });
+  }
+  mkdirSync(join(dir, 'tiles'));
+  writeFileSync(join(dir, 'tiles/p004.json'), JSON.stringify(currentDrawing));
+  const result = spawnSync(process.execPath, ['tools/desk-check/local.mjs', 'tiles/p004.json'], {
+    cwd: dir, encoding: 'utf8',
   });
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.match(result.stdout, /^ACCEPTED: p001 \(16 x 16, \d+ colours,/m);
+  assert.match(result.stdout, /^ACCEPTED: p004 \(16 x 16, 6 colours,/m);
 });

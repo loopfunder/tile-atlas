@@ -68,7 +68,7 @@ function rock(x, y, period) {
   return light && second - closest < period / 2 ? Math.min(face + 1, 5) : face;
 }
 
-export function makeArt({ item_id: id, spec: { size } }) {
+export function makeFoundingArt({ item_id: id, spec: { size } }) {
   if (!['p001', 'p002', 'p003'].includes(id)) throw new Error('only the three published seed tiles can be regenerated');
   const theme = Number(id.slice(1)) - 1;
   const { kind, title, colours } = THEMES[theme];
@@ -79,12 +79,39 @@ export function makeArt({ item_id: id, spec: { size } }) {
   return { id, title, kind, rows };
 }
 
+// Fifteen unique rows. A winding run of soil passes the clover leaves and
+// pale flower heads, with the last pixel and row closing the repeat.
+const cloverPath = [
+  'aacddbabqqp9aaa',
+  'abbdbbaabqqpaaa',
+  'abcbbbbabqqpaaa',
+  '99abbbc99bqqp99',
+  '9a99cccbb9qqpaa',
+  'abbaacdbb9pqqpa',
+  'bcedacc99abpqqb',
+  'bcddbbbaaa9pqqb',
+  'abcbb99aabbpqqa',
+  'aa99aaabccbpqqa',
+  'aaabbbbcddbpqqa',
+  'aabcccbbcbbqqpa',
+  'aabdecb99bpqqaa',
+  'abbddbb99pqqbba',
+  'aabdbbabqqp9baa',
+];
+
+export function makeArt(item) {
+  const founding = makeFoundingArt(item);
+  if (item.item_id !== 'p001') return founding;
+  const rows = cloverPath.map(row => row + row[0]);
+  return { ...founding, title: 'Clover Bridleway', rows: [...rows, rows[0]] };
+}
+
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   for (const item of buildAllItems().slice(0, 3)) {
     const tile = makeArt(item);
-    const dir = new URL('../../tiles/', import.meta.url);
+    const dir = new URL('../../docs/seeds/', import.meta.url);
     mkdirSync(dir, { recursive: true });
     writeFileSync(new URL(`${tile.id}.json`, dir), JSON.stringify(tile, null, 2) + '\n');
   }
-  console.log('Wrote three original seed tiles.');
+  console.log('Wrote three teaching seeds to docs/seeds/.');
 }

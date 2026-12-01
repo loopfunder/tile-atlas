@@ -9,13 +9,15 @@ a download of the original JSON.
 ## Add a tile
 
 1. [Open the Tile Atlas desk](https://loopfunder.com/help-build/tile-atlas) and pick an open tile slot. The matching `desk/items/p###.json` lists its path and limits.
-2. Draw an original tile following [the format guide](docs/FORMAT.md).
+2. Choose shapes and shading that meet the [quality floor for your tier](docs/QUALITY.md), then draw the pixels using the [format guide](docs/FORMAT.md).
 3. Run `node tools/desk-check/local.mjs tiles/p004.json` with your slot path. Look for `ACCEPTED:`.
 4. Open a pull request adding only that file, titled with the slot ID, using [the contribution rules](CONTRIBUTING.md).
 
-The checker verifies the format, colour distribution, bounded edge mismatch,
-and exact copies under turns, mirrors and wraparound shifts. It cannot judge
-visual quality, authorship or licensing rights.
+**Your name beside a pixel landscape tile**
+
+Tile Atlas shows your public handle beside the accepted terrain tile in its repeat preview. The credit stays with that sprite and appears on your contributor page.
+
+The checker measures colour coverage, shape variety, connected shading, seam fit and texture distance from every accepted tile. Three [teaching seeds](docs/seeds/) and six [worked studies](test/quality-witnesses/) show the floor in pixels.
 
 ## Local preview and tests
 
@@ -61,7 +63,7 @@ listed in the published index when reusing a tile. See [LICENSE](LICENSE),
 
 - Set Pages source to GitHub Actions.
 - Set Actions workflow permissions to read repository contents and enable fork
-  pull request workflows. The check runs with a read-only token and no secrets.
+  pull request workflows. The check runs with read-only repository access.
 - Require the trusted desk check and owner review of protected workflow and
   checker changes on `main`. Block deletion and force pushes and restrict
   bypass to the creator. Configure the desk to verify the exact candidate

@@ -1,3 +1,4 @@
+import { slotCard, showPigments } from './field-guide.js';
 import { describeSwatches, paintRepeats, selectFragment } from './tile-view.js';
 import { drawIsland } from './landscape.js';
 
@@ -31,18 +32,19 @@ themeButton.onclick = () => {
   themeLabel();
 };
 
-function tileEntry(tile, palette) {
+function tileEntry(tile) {
   const item = node('li', '');
   const link = node('a', 'tile-link');
   link.href = `#${tile.id}`;
-  const canvas = node('canvas', 'swatch');
-  canvas.setAttribute('aria-hidden', 'true');
-  paintRepeats(canvas, tile.rows, palette, 1);
+  const image = node('img', 'swatch');
+  image.src = 'thumbs/' + tile.id + '.svg';
+  image.alt = '';
+  image.width = image.height = 64;
   const label = node('div', 'entry-copy');
   label.append(node('span', 'eyebrow', `${tile.id} / ${tile.kind}`), node('strong', '', tile.title), node('small', '', `By ${tile.author} · ${tile.stats.size}×${tile.stats.size} px · ${tile.stats.colours} colours`));
   const arrow = node('span', 'entry-arrow', '↗');
   arrow.setAttribute('aria-hidden', 'true');
-  link.append(canvas, label, arrow);
+  link.append(image, label, arrow);
   item.append(link);
   return item;
 }
@@ -50,14 +52,24 @@ function tileEntry(tile, palette) {
 async function openAtlas() {
   const response = await fetch('./tiles/index.json');
   if (!response.ok) throw new Error('Catalogue unavailable');
-  const { tiles, palette } = await response.json();
+  const { tiles, palette, openItems = [] } = await response.json();
+  const filter = byId('slot-tier');
+  function drawSlots() {
+    const visible = openItems.filter(item => filter.value === 'all' || item.detail.tier === filter.value);
+    byId('open-slots').replaceChildren(...visible.map(slotCard));
+    byId('slot-count').textContent = visible.length + (visible.length === 1 ? ' open slot' : ' open slots');
+  }
+  filter.addEventListener('change', drawSlots);
+  drawSlots();
+  byId('commissions').hidden = false;
   if (!tiles.length) {
     byId('load-state').textContent = 'Uncharted terrain. The first checked tile will start the island.';
     byId('map-guide').textContent = 'Survey awaiting its first tile';
     return;
   }
+  tiles.sort((a,b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
   drawIsland(byId('island'), tiles, palette);
-  for (const tile of tiles) byId('catalog-grid').append(tileEntry(tile, palette));
+  for (const tile of tiles) byId('catalog-grid').append(tileEntry(tile));
   for (const [index, { name, hex }] of Object.entries(palette)) {
     const chip = node('li', '');
     const colour = node('span', 'colour');
@@ -93,6 +105,11 @@ async function openAtlas() {
     for (const [id, value] of Object.entries({ 'tile-id': `No. ${tile.id.slice(1)}`, 'tile-kind': tile.kind, 'tile-title': tile.title, 'tile-author': `By ${tile.author}`, 'tile-size': `${size}×${size} px`, 'tile-colours': colours, 'tile-seams': `${leftRight} LR · ${topBottom} TB` })) byId(id).textContent = value;
     byId('tile-seams').title = `${leftRight} left/right, ${topBottom} top/bottom`;
     byId('tile-seams').setAttribute('aria-label', byId('tile-seams').title);
+    showPigments(byId('pigments'), tile, palette);
+    const quality = tile.quality;
+    byId('surface-note').textContent = quality
+      ? quality.patterns + ' distinct 2×2 patterns · ' + quality.corners + ' three-to-one pixel corners'
+      : '';
     byId('tile-file').href = `./tiles/${tile.id}.json`;
     byId('manual-link').hidden = true;
     byId('copy').textContent = 'Copy link';

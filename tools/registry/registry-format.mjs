@@ -23,7 +23,8 @@ import { loadProject } from '../desk-check/lib/common.mjs';
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join, dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { canonicalKey, checkTile, decodeTile, ID_RE, loadSpec, readTileBytes } from '../desk-check/tile.mjs';
+import { makeThumbs } from '../make-thumbs.mjs';
+import { archivedSpec, canonicalKey, checkTile, decodeTile, ID_RE, loadSpec, readTileBytes } from '../desk-check/tile.mjs';
 import palette from '../../src/palette.json' with { type: 'json' };
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), '..', '..');
@@ -33,7 +34,7 @@ export function authorFrom(record) {
 }
 
 // Check the final inventory too: independently checked pull requests may share an older base.
-export function buildTilesIndex(entries) {
+export function buildTilesIndex(entries, items = []) {
   const tiles = [];
   const skipped = [];
   const existing = new Map();
@@ -45,9 +46,11 @@ export function buildTilesIndex(entries) {
       continue;
     }
     existing.set(canonicalKey(result.tile.rows), id);
-    tiles.push({ ...result.tile, author: authorFrom(entry) ?? (Number(id.slice(1)) <= 3 ? 'Loopfunder' : 'unknown'), stats: result.stats });
+    tiles.push({ ...result.tile, author: authorFrom(entry) ?? (Number(id.slice(1)) <= 3 ? 'Loopfunder' : 'unknown'), stats: result.stats, quality: result.quality, tier: items.find(item => item.item_id === id)?.detail.tier });
   }
-  return { index: { version: 1, generated_by: 'tools/registry/build-tiles-index.mjs', palette, tiles }, skipped };
+  const filled = new Set(tiles.map(tile => tile.id));
+  const openItems = items.filter(item => !filled.has(item.item_id));
+  return { index: { openItems, version: 1, generated_by: 'tools/registry/build-tiles-index.mjs', palette, tiles }, skipped };
 }
 
 export function serialize(index) {
@@ -62,19 +65,21 @@ export function main() {
   const dir = join(ROOT, 'tiles');
   const local = process.argv.includes('--local');
   const files = readdirSync(dir).filter((f) => f.endsWith('.json') && ID_RE.test(f.slice(0, -5)));
+  const specs = join(ROOT, 'desk', 'items');
+  const items = readdirSync(specs).sort().map(file => JSON.parse(readFileSync(join(specs, file), 'utf8')));
   const entries = files.map((file) => {
     try {
+      const text = decodeTile(readTileBytes(join(dir, file)));
+      const id = file.slice(0, -5);
       return {
-        file,
-        text: decodeTile(readTileBytes(join(dir, file))),
-        spec: loadSpec(join(ROOT, 'desk', 'items'), file.slice(0, -5)),
+        file, text, spec: archivedSpec(specs, id, text, loadSpec(specs, id)),
         ...(local ? {} : addedBy(file)),
       };
     } catch (error) {
       return { file, error: error.message };
     }
   });
-  const { index, skipped } = buildTilesIndex(entries);
+  const { index, skipped } = buildTilesIndex(entries, items);
   for (const s of skipped) console.log(`skipped ${s.file}: ${s.reason}`);
   if (skipped.length) {
     process.exitCode = 1;
@@ -93,6 +98,7 @@ export function main() {
     }
     return;
   }
+  makeThumbs(index, items, join(ROOT, 'thumbs'));
   if (prev !== next) writeFileSync(target, next);
   console.log(`tiles/index.json: ${index.tiles.length} tiles${prev === next ? ' (unchanged)' : ''}`);
 }

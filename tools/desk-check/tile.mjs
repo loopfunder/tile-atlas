@@ -9,6 +9,8 @@ import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
 import palette from '../../src/palette.json' with { type: 'json' };
 import { decodeUtf8, finish, readBoundedFile } from './lib/common.mjs';
+import { makeArt, makeFoundingArt } from './make-art.mjs';
+import { profile, distance, doubled } from './lib/texture.mjs';
 import { parseStrictJson } from './lib/strict-json.mjs';
 
 const ROOT = fileURLToPath(new URL('../../', import.meta.url));
@@ -33,8 +35,17 @@ const isObject = (obj) => obj !== null && typeof obj === 'object' && !Array.isAr
 const exactFields = (obj, keys) => isObject(obj) && Object.keys(obj).length === keys.length &&
   keys.every((key) => Object.hasOwn(obj, key));
 
-function validateSpec(spec) {
-  if (!exactFields(spec, ['size', 'seam_tolerance']) || !validSize(spec.size) ||
+const qualityMax = { tones: 32, patterns: 1024, corners: 1024, joined: 100, distance: 100 };
+const measureName = { tones: 'substantial colours', patterns: 'distinct 2×2 patterns', corners: 'corner patches', joined: 'percent joined pixels' };
+
+function validateSpec(spec, requireFloor = false) {
+  if (requireFloor || spec?.quality !== undefined) {
+    if (!exactFields(spec?.quality, Object.keys(qualityMax)) || Object.entries(qualityMax).some(([key, max]) =>
+      !Number.isInteger(spec.quality[key]) || spec.quality[key] < 1 || spec.quality[key] > max)) {
+      fail('item spec needs complete positive integer quality limits');
+    }
+  }
+  if (!exactFields(spec, spec?.quality ? ['size', 'seam_tolerance', 'quality'] : ['size', 'seam_tolerance']) || !validSize(spec.size) ||
     !Number.isInteger(spec.seam_tolerance) || spec.seam_tolerance < 0 || spec.seam_tolerance > 2) {
     fail('item spec must contain size (16 or 32) and seam_tolerance (an integer from 0 to 2)');
   }
@@ -70,7 +81,7 @@ export function loadSpec(dir, id) {
     if (!isObject(item) || item.item_id !== id || item.slot_path !== `tiles/${id}.json`) {
       fail('item_id and slot_path must match the item file name');
     }
-    validateSpec(item.spec);
+    validateSpec(item.spec, true);
     return item.spec;
   } catch (error) {
     if (error.code === 'ENOENT') fail(`no item spec found at ${label}`);
@@ -183,9 +194,16 @@ function judgePixels(text, id, spec) {
   return result;
 }
 
+// Preserve the key-to-id API used by the exact-copy oracle. Inventory maps
+// additionally retain the trusted distance required by each installed piece.
+class ReferenceTiles extends Map {
+  minimumDistances = new Map();
+}
+const referencePath = id => validId(id) ? `tiles/${id}.json` : id;
+
 export function loadExistingKeys(dir, { skipId, specs = join(ROOT, 'desk', 'items') } = {}) {
   if (!statSync(dir, { throwIfNoEntry: false })?.isDirectory()) fail('could not open the base folder of merged tiles');
-  const existing = new Map();
+  const existing = new ReferenceTiles();
   for (let slot = 1; slot <= LAST_SLOT; slot++) {
     const id = `p${String(slot).padStart(3, '0')}`;
     if (id === skipId) continue;
@@ -197,7 +215,9 @@ export function loadExistingKeys(dir, { skipId, specs = join(ROOT, 'desk', 'item
       fail(`invalid merged file tiles/${id}.json: ${error.message}`);
     }
     try {
-      const { tile } = judgePixels(decodeTile(bytes), id, loadSpec(specs, id));
+      const spec = loadSpec(specs, id);
+      const { tile } = judgePixels(decodeTile(bytes), id, spec);
+      existing.minimumDistances.set(id, spec.quality.distance);
       const key = canonicalKey(tile.rows);
       if (existing.has(key)) fail(`copy of tiles/${existing.get(key)}.json`);
       existing.set(key, id);
@@ -208,22 +228,70 @@ export function loadExistingKeys(dir, { skipId, specs = join(ROOT, 'desk', 'item
   return existing;
 }
 
+// Only the publication path requests this readback. A reopened slot always
+// uses its full trusted item, even when the candidate reproduces archive bytes.
+export function archivedSpec(specs, id, text, spec) {
+  const archive = parseData(decodeTile(readTileBytes(join(dirname(specs), 'legacy.json'))), 2);
+  const digest = createHash('sha256').update(text).digest('hex');
+  if (Object.hasOwn(archive, id) && archive[id] === digest) {
+    return { size: spec.size, seam_tolerance: spec.seam_tolerance };
+  }
+  return spec;
+}
+
+function judgeQuality(rows, quality, existing) {
+  const { measures, histogram } = profile(rows);
+  for (const [key, value] of Object.entries(measures)) {
+    if (value < quality[key]) fail(`${value} ${measureName[key]}, this slot needs at least ${quality[key]} (add ${quality[key] - value})`);
+  }
+  const enlarged = rows.length === 16 ? profile(doubled(rows)).histogram : null;
+  for (const [key, id] of existing) {
+    const [size, pixels] = key.split(':');
+    const peer = pixels.match(size === '16' ? /.{16}/g : /.{32}/g);
+    const peerHistogram = profile(peer).histogram;
+    let score = distance(histogram, peerHistogram);
+    if (rows.length !== peer.length) {
+      const aligned = enlarged ? distance(enlarged, peerHistogram) : distance(histogram, profile(doubled(peer)).histogram);
+      score = Math.min(score, aligned);
+    }
+    const minimum = Math.max(quality.distance, existing.minimumDistances?.get(id) ?? 0);
+    if (score < minimum) {
+      fail(`texture distance from ${referencePath(id)} is ${score.toFixed(2)}%, needs ${minimum}% (short by ${(minimum - score).toFixed(2)} points); change the shapes and spacing`);
+    }
+  }
+  return measures;
+}
+
 export function checkTile(text, { expectedId, spec, existing = new Map() }) {
   try {
     if (!validId(expectedId)) fail('invalid item id: use p001 through p033');
     validateSpec(spec);
     const { tile, stats } = judgePixels(text, expectedId, spec);
     const copy = existing.get(canonicalKey(tile.rows));
-    if (copy) fail(`this is a copy of tiles/${copy}.json after turns, mirrors or wraparound shifts; draw an original tile`);
-    return { ok: true, tile, stats };
+    if (copy) fail(`this is a copy of ${referencePath(copy)} after turns, mirrors or wraparound shifts; draw an original tile`);
+    const quality = spec.quality ? judgeQuality(tile.rows, spec.quality, existing) : profile(tile.rows).measures;
+    return { ok: true, tile, stats, quality };
   } catch (error) {
     return { ok: false, reason: error.message };
   }
 }
 
-export function checkAgainstBase({ text, itemId, existing, specs, skipId }) {
-  const spec = loadSpec(specs, itemId);
-  const result = checkTile(text, { expectedId: itemId, spec, existing: loadExistingKeys(existing, { skipId, specs }) });
+export function checkAgainstBase({ text, itemId, existing, specs, skipId, publication = false }) {
+  let spec = loadSpec(specs, itemId);
+  if (publication) spec = archivedSpec(specs, itemId, text, spec);
+  const references = loadExistingKeys(existing, { skipId, specs });
+  // Keep printed examples reserved even if their original atlas slot reopens.
+  for (const id of ['p001', 'p002', 'p003']) {
+    if ((publication || skipId === itemId) && id === itemId) continue;
+    const item = { item_id: id, spec: { size: id === 'p001' ? 16 : 32 } };
+    const drawings = [[makeArt(item), `docs/seeds/${id}.json`]];
+    if (id === 'p001') drawings.push([makeFoundingArt(item), 'docs/FORMAT.md']);
+    for (const [drawing, path] of drawings) {
+      const key = canonicalKey(drawing.rows);
+      if (!references.has(key)) references.set(key, path);
+    }
+  }
+  const result = checkTile(text, { expectedId: itemId, spec, existing: references });
   if (!result.ok) fail(result.reason);
   return result;
 }

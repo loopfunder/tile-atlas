@@ -1,14 +1,39 @@
 {
   "item_id": "p024",
   "title": "An exact repeat - Fern meadow",
-  "brief": "Draw one original 32×32 pixel-art terrain tile for p024. Try fern meadow or choose another terrain from docs/FORMAT.md.\n\nUse the fixed palette, with at least four colours and at most 70% of any one colour. Both pairs of opposite edges must match exactly.\n\nMatch the opposite border pixels first. Lay in broad colour clusters and a few small accents, then inspect it repeated three by three.\n\nRun node tools/desk-check/local.mjs tiles/p024.json. Open a pull request titled p024 that only adds tiles/p024.json.",
-  "acceptance": "One new UTF-8 JSON file at tiles/p024.json, up to 4,096 bytes. Match docs/FORMAT.md and the 32×32 item spec. Both pairs of opposite edges must match exactly. Use at least four colours, cap each at 70%, and supply original pixel art. The local check must print ACCEPTED.",
+  "brief": "Interweave a mature fern fan, newly unfurling croziers and low shadow leaves across the meadow seam. Use gaps under the tallest leaves to reveal the ground through the canopy. This showcase study suggests a motif. You may choose another terrain from docs/FORMAT.md.\n\nDraw 32×32 pixels. Allow at most 0 mismatches on each pair of opposite edges. Use 5 or more palette colours on at least 11 pixels each. Keep each colour at or below 70%. Make at least 125 different 2×2 pixel patterns, counting across the wrap. Shape at least 90 corners where a 2×2 block has three pixels alike and one different. Give at least 82% of pixels a same-colour neighbour above, below, left or right. Keep at least 5% texture distance from every accepted tile.\n\nRead docs/QUALITY.md. Run node tools/desk-check/local.mjs tiles/p024.json. Open a pull request titled p024 adding only tiles/p024.json.",
+  "acceptance": "One new UTF-8 JSON file at tiles/p024.json, up to 4,096 bytes. Follow docs/FORMAT.md. The showcase check must print ACCEPTED. Draw 32×32 pixels. Allow at most 0 mismatches on each pair of opposite edges. Use 5 or more palette colours on at least 11 pixels each. Keep each colour at or below 70%. Make at least 125 different 2×2 pixel patterns, counting across the wrap. Shape at least 90 corners where a 2×2 block has three pixels alike and one different. Give at least 82% of pixels a same-colour neighbour above, below, left or right. Keep at least 5% texture distance from every accepted tile.",
   "slot_path": "tiles/p024.json",
   "check_kind": "auto",
-  "points": 30,
+  "points": 6,
   "depends_on": [],
   "spec": {
     "size": 32,
-    "seam_tolerance": 0
+    "seam_tolerance": 0,
+    "quality": {
+      "tones": 5,
+      "patterns": 125,
+      "corners": 90,
+      "distance": 5,
+      "joined": 82
+    }
+  },
+  "detail": {
+    "summary": "Interweave a mature fern fan, newly unfurling croziers and low shadow leaves across the meadow seam. Use gaps under the tallest leaves to reveal the ground through the canopy.",
+    "tier": "showcase",
+    "effort": {
+      "minutes": 32,
+      "model": "heavy",
+      "why": "Plan interlocking silhouettes across both seams, model the light and iterate on texture and repeat."
+    },
+    "preview": "thumbs/slot-p024.svg",
+    "needs": [
+      "Draw 32×32 pixels. Allow at most 0 mismatches on each pair of opposite edges.",
+      "Use 5 or more palette colours on at least 11 pixels each. Keep each colour at or below 70%.",
+      "Make at least 125 different 2×2 pixel patterns, counting across the wrap.",
+      "Shape at least 90 corners where a 2×2 block has three pixels alike and one different.",
+      "Give at least 82% of pixels a same-colour neighbour above, below, left or right.",
+      "Keep at least 5% texture distance from every accepted tile."
+    ]
   }
 }

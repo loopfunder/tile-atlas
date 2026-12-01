@@ -17,19 +17,21 @@ test('the generated index keeps authors, tile pixels and checked stats in slot o
   assert.deepEqual(skipped.map(({ file }) => file), ['p023.json']);
   assert.deepEqual(Object.keys(index.palette).join(''), '0123456789abcdefghijklmnopqrstuv');
   assert.deepEqual(index.tiles.map(({ id, author }) => [id, author]), [['p004', 'alice'], ['p014', 'bob']]);
-  assert.deepEqual(index.tiles[0], {
+  const { quality, tier, ...record } = index.tiles[0];
+  assert.ok(quality.patterns > 0);
+  assert.deepEqual(record, {
     ...sample(), author: 'alice', stats: { size: 16, colours: 4, dominant: 98, leftRight: 0, topBottom: 0 },
   });
 });
 
-test('the published format example is complete and passes its seed item', async () => {
+test('the archived format example is complete and identifies the starter shortfall', async () => {
   const { checkTile } = await import('../tools/desk-check/tile.mjs');
   const { buildAllItems } = await import('../tools/desk-check/make-items.mjs');
   const format = readFileSync(new URL('../docs/FORMAT.md', import.meta.url), 'utf8');
   const text = format.match(/```json\n([\s\S]*?)\n```/)[1];
   const item = buildAllItems()[0];
   const result = checkTile(text, { expectedId: item.item_id, spec: item.spec });
-  assert.equal(result.ok, true, result.reason);
+  assert.match(result.reason, /69 distinct.*88/);
 });
 
 test('repeat preview paints each source pixel exactly nine times', async () => {

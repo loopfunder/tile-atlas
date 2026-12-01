@@ -4,12 +4,16 @@ import { mkdtempSync, mkdirSync, readFileSync, rmSync, truncateSync, writeFileSy
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import test from 'node:test';
+import { makeFoundingArt } from '../tools/desk-check/make-art.mjs';
 import { canonicalKey, checkTile, loadExistingKeys, loadSpec } from '../tools/desk-check/tile.mjs';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
 const alphabet = '0123456789abcdefghijklmnopqrstuv';
 const kinds = ['grass', 'water', 'stone', 'sand', 'snow'];
-const seed = (id) => JSON.parse(readFileSync(join(root, 'tiles', id + '.json')));
+const seed = id => makeFoundingArt({ item_id: id, spec: { size: id === 'p001' ? 16 : 32 } });
+const foundingInventory = () => new Map(['p001', 'p002', 'p003'].map(id =>
+  [canonicalKey(seed(id).rows), id]));
+const study = id => JSON.parse(readFileSync(join(root, 'test/quality-witnesses/passing', id + '.json')));
 const square = (n, pixel) => Array.from({ length: n }, (_, y) =>
   Array.from({ length: n }, (_, x) => pixel(x, y)).join(''));
 const change = (row, x, value) => row.slice(0, x) + value + row.slice(x + 1);
@@ -83,10 +87,13 @@ function generator(seedValue) {
 
 const tiers = ['p004', 'p014', 'p024'].map(id => [id, loadSpec(join(root, 'desk/items'), id)]);
 
+// The independent oracle measures the original file format, separately from the craft floor.
+const formatTiers = tiers.map(([id, { size, seam_tolerance }]) => [id, { size, seam_tolerance }]);
+
 test('864 independent decisions on both grid sizes and all three seam targets', () => {
   const random = generator(82);
   const totals = [0, 0];
-  for (const [id, spec] of tiers) {
+  for (const [id, spec] of formatTiers) {
     const n = spec.size;
     for (let i = 0; i < 288; i++) {
       const level = 4 + random(29);
@@ -128,7 +135,7 @@ function checked(tile, spec, id = tile.id) {
 }
 
 test('exact colour ceilings, palette endpoints, dimensions and each single-axis seam limit', () => {
-  for (const [id, spec] of tiers) {
+  for (const [id, spec] of formatTiers) {
     const n = spec.size;
     const max = Math.floor(7 * n * n / 10);
     const border = n * n - (n - 2) ** 2;
@@ -160,7 +167,7 @@ test('exact colour ceilings, palette endpoints, dimensions and each single-axis 
 });
 
 test('real seeds in all eight frames and wraparound, including independent near neighbours', () => {
-  const existing = loadExistingKeys(join(root, 'tiles'));
+  const existing = foundingInventory();
   for (const [i, id] of ['p001', 'p002', 'p003'].entries()) {
     const source = seed(id);
     const [candidateId, spec] = tiers[i];
@@ -172,18 +179,20 @@ test('real seeds in all eight frames and wraparound, including independent near 
       }
       const rows = transform(source.rows, k % 4, k >= 4, 0, 0);
       const tile = { id: candidateId, title: 'A', kind: 'snow', rows };
-      const run = () => checkTile(JSON.stringify(tile), { expectedId: candidateId, spec, existing });
+      const run = (limits = spec) => checkTile(JSON.stringify(tile), { expectedId: candidateId, spec: limits, existing });
       assert.match(run().reason, /copy/);
       rows[1] = change(rows[1], 1, rows[1][1] === '0' ? 'v' : '0');
       assert.ok(!sameArt(source.rows, rows));
-      assert.equal(run().ok, true);
+      assert.equal(run(formatTiers[i][1]).ok, true);
+      assert.equal(run().ok, false);
+      assert.match(run().reason, /substantial colours|patterns|texture distance/);
     }
   }
 });
 
 test('one to sixty Unicode code points, legal delimiters, kind and slot endpoints', () => {
   const spec = tiers[0][1];
-  const tile = seed('p001');
+  const tile = study('p004');
   for (const title of ['𐐀', '1', '𐐀'.repeat(60), '9-a’b c\'d\u0301']) assert.ok(checked({ ...tile, title }, spec).ok, title);
   for (const title of ['', '𐐀'.repeat(61), ' A', 'A ', 'A-', "'A", '\u0301A', 'A\u034f', 'A\ufe0f', 'A\u00a0B', 'A\udfff']) {
     assert.equal(checked({ ...tile, title }, spec).ok, false, JSON.stringify(title));
@@ -210,7 +219,7 @@ function cli(args) {
 test('strict file and byte boundaries at the CLI, including a sparse oversized file', t => {
   const dir = workspace(t);
   const path = join(dir, 'p004.json');
-  const tile = { ...seed('p001'), id: 'p004', title: '𐐀'.repeat(60) };
+  const tile = { ...study('p004'), title: '𐐀'.repeat(60) };
   const text = JSON.stringify(tile);
   const padded = text + ' '.repeat(4096 - Buffer.byteLength(text));
   for (const [bytes, ok, reason] of [
@@ -231,7 +240,7 @@ test('strict file and byte boundaries at the CLI, including a sparse oversized f
     assert.match(result.stdout, ok ? /^ACCEPTED:/ : reason);
   }
   truncateSync(path, 64 * 1024 * 1024);
-  assert.match(cli([path]).stdout, /REJECTED: too large/);
+  assert.match(cli([path, '--existing', dir]).stdout, /REJECTED: too large/);
 });
 
 test('a damaged base inventory stops judgement of subsequent tiles', t => {
@@ -263,7 +272,7 @@ test('the Pages index reports conflicting tiles from the final merged inventory'
   const { buildTilesIndex } = await import('../tools/registry/build-tiles-index.mjs');
   const entries = ['p004', 'p005'].map((id, i) => ({
     file: id + '.json', spec: tiers[0][1],
-    text: JSON.stringify({ ...seed('p001'), id, rows: transform(seed('p001').rows, i, true, 0, 0) }),
+    text: JSON.stringify({ ...study('p004'), id, rows: transform(study('p004').rows, i, true, 0, 0) }),
   }));
   const { skipped } = buildTilesIndex(entries);
   assert.deepEqual(skipped.map(s => s.file), ['p005.json']);
@@ -276,7 +285,7 @@ test('the published example is merged art, and the public art generator only sup
   assert.deepEqual(example, seed(example.id));
   const [id, spec] = tiers[0];
   const relabelled = checkTile(JSON.stringify({ ...example, id }), {
-    expectedId: id, spec, existing: loadExistingKeys(join(root, 'tiles')),
+    expectedId: id, spec, existing: foundingInventory(),
   });
   assert.match(relabelled.reason, /copy/);
   const { makeArt } = await import('../tools/desk-check/make-art.mjs');
@@ -304,7 +313,7 @@ test('full inventory and maximum byte count finish within the per-check budget',
       const rows = square(n, (x, y) => base[y % (n - 1)][x % (n - 1)]);
       // Distinct short markers in an otherwise periodic field exercise equal prefixes.
       rows[2] = rows[2].slice(0, 2) + 'v' + slot.toString(16).padStart(2, '0') + rows[2].slice(5);
-      const text = JSON.stringify({ id, kind: 'water', title: '海', rows });
+      const text = JSON.stringify({ id, kind: 'water', title: '海', rows: slot === 33 ? study('p024').rows : rows });
       const body = text + ' '.repeat(4096 - Buffer.byteLength(text));
       writeFileSync(join(slot === 33 ? dir : existing, id + '.json'), body);
     }
@@ -329,16 +338,24 @@ test('the gate rejects an over-budget change list before repository lookup', t =
   assert.equal(JSON.parse(readFileSync(join(dir, 'verdict.json'))).accepted, false);
 });
 
-test('format limits distinguish exact duplication from visual similarity or artistic quality', () => {
-  const original = seed('p001').rows;
-  const existing = new Map([[canonicalKey(original), 'p001']]);
+test('recolours, scaled art and small edits clear the old format but fail the texture comparison', () => {
+  const original = study('p004').rows;
+  const existing = new Map([[canonicalKey(original), 'p004']]);
   const doubled = square(32, (x, y) => original[y >> 1][x >> 1]);
   const repeated = square(32, (x, y) => original[y % 16][x % 16]);
   const recoloured = original.map(row => [...row].map(c => alphabet[31 - alphabet.indexOf(c)]).join(''));
+  const smallEdit = [...original];
+  smallEdit[2] = change(original[2], 3, 'v');
   const stripes = square(16, x => '0123'[Math.floor((x % 15) / 4)]);
-  for (const rows of [doubled, repeated, recoloured, stripes]) {
-    const [id, spec] = rows.length === 32 ? tiers[2] : tiers[0];
-    const result = checkTile(JSON.stringify({ id, kind: 'snow', title: 'A', rows }), { expectedId: id, spec, existing });
-    assert.ok(result.ok, result.reason);
+  for (const [rows, reason] of [[doubled, /texture distance/], [repeated, /texture distance/],
+    [recoloured, /texture distance/], [smallEdit, /texture distance/], [stripes, /substantial colours/]]) {
+    const i = rows.length === 32 ? 1 : 0;
+    const [id, spec] = tiers[i];
+    const text = JSON.stringify({ id, kind: 'snow', title: 'A', rows });
+    const check = spec => checkTile(text, { expectedId: id, spec, existing });
+    assert.equal(check(formatTiers[i][1]).ok, true);
+    const result = check(spec);
+    assert.equal(result.ok, false);
+    assert.match(result.reason, reason);
   }
 });
