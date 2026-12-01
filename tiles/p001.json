@@ -1,0 +1,23 @@
+{
+  "id": "p001",
+  "title": "Clover Fell",
+  "kind": "grass",
+  "rows": [
+    "cbaaaaaaaaaaaaac",
+    "aca9aaaabaa9aaaa",
+    "aa9bcaaaaacb9aaa",
+    "a9bcbcaaacbcb9aa",
+    "abbecaaaaacdbaaa",
+    "aacbaaaaaaabcaaa",
+    "aaacabaaaaacaaaa",
+    "aaaaaa9aaaaaaaaa",
+    "aaaaa9bcaaaabaaa",
+    "aaaa9bcbcaaa9aba",
+    "aaaaabdcaaacb9aa",
+    "a9aaacbaaacbcb9a",
+    "9bcabacaaaaceba9",
+    "bcbcaabaaaaabc9b",
+    "bdcaaaaaaaaacaab",
+    "cbaaaaaaaaaaaaac"
+  ]
+}

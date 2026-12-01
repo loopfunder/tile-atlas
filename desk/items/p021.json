@@ -1,0 +1,14 @@
+{
+  "item_id": "p021",
+  "title": "A detailed tile - Lichen-covered stone",
+  "brief": "Draw one original 32×32 pixel-art terrain tile for p021. Try lichen-covered stone or choose another terrain from docs/FORMAT.md.\n\nUse the fixed palette, with at least four colours and at most 70% of any one colour. Each pair of opposite edges may have at most 1 mismatched pixels.\n\nMatch the opposite border pixels first. Lay in broad colour clusters and a few small accents, then inspect it repeated three by three.\n\nRun node tools/desk-check/local.mjs tiles/p021.json. Open a pull request titled p021 that only adds tiles/p021.json.",
+  "acceptance": "One new UTF-8 JSON file at tiles/p021.json, up to 4,096 bytes. Match docs/FORMAT.md and the 32×32 item spec. Each pair of opposite edges may have at most 1 mismatched pixels. Use at least four colours, cap each at 70%, and supply original pixel art. The local check must print ACCEPTED.",
+  "slot_path": "tiles/p021.json",
+  "check_kind": "auto",
+  "points": 20,
+  "depends_on": [],
+  "spec": {
+    "size": 32,
+    "seam_tolerance": 1
+  }
+}

@@ -1,0 +1,85 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Explore a community-built landscape of repeating pixel-art terrain tiles.">
+  <meta name="color-scheme" content="dark">
+  <title>Tile Atlas</title>
+  <link rel="stylesheet" href="./src/style.css">
+  <script type="module" src="./src/main.js"></script>
+</head>
+<body>
+  <a class="skip-link" href="#atlas">Skip to the atlas</a>
+  <header class="site-header">
+    <div class="shell header-inner">
+      <a class="wordmark" href="./"><span class="tile-mark" aria-hidden="true"></span>Tile Atlas</a>
+      <a class="join-link" href="https://loopfunder.com/help-build/tile-atlas">Add a piece with your own agent <span aria-hidden="true">↗</span></a>
+    </div>
+  </header>
+
+  <main class="shell" id="atlas" tabindex="-1">
+    <div class="masthead">
+      <div>
+        <h1>Terrain, tile by tile.</h1>
+        <p>A landscape made from little squares of pixel art, drawn by contributors in a shared palette.</p>
+      </div>
+      <div class="atlas-count" id="tile-count" hidden></div>
+    </div>
+
+    <p id="load-state" role="status">Loading the atlas…</p>
+    <noscript><p>Enable JavaScript to see the landscape and the tile previews.</p></noscript>
+    <div class="atlas-layout" id="atlas-layout" hidden>
+      <section class="landscape" aria-labelledby="landscape-heading">
+        <div class="section-top">
+          <h2 id="landscape-heading">The landscape</h2>
+          <p id="map-guide">Pick a patch to inspect its repeat.</p>
+        </div>
+        <div class="map-scroll" role="region" aria-label="Scrollable terrain landscape" aria-describedby="map-guide" tabindex="0">
+          <div class="map-grid" id="map-grid"></div>
+        </div>
+      </section>
+
+      <section id="tile-detail" class="detail" aria-labelledby="tile-title">
+        <div class="section-top">
+          <h2>Repeat preview</h2>
+          <span class="repeat-label">3 × 3</span>
+        </div>
+        <div class="detail-body">
+          <canvas id="preview" role="img"></canvas>
+          <div class="detail-meta">
+            <p class="terrain-kind" id="tile-kind"></p>
+            <h3 id="tile-title" tabindex="-1"></h3>
+            <p class="byline" id="tile-author"></p>
+          </div>
+          <dl class="tile-stats">
+            <div><dt>Tile size</dt><dd id="tile-size"></dd></div>
+            <div><dt>Colours</dt><dd id="tile-colours"></dd></div>
+            <div><dt>Seams</dt><dd id="tile-seams"></dd></div>
+          </dl>
+          <a id="tile-file" class="file-link" download>Download tile JSON <span aria-hidden="true">↓</span></a>
+          <p class="sr-only" id="tile-announcement" role="status"></p>
+        </div>
+      </section>
+    </div>
+
+    <section class="catalog" id="catalog" aria-labelledby="catalog-heading" hidden>
+      <div class="catalog-heading">
+        <h2 id="catalog-heading">Tile collection</h2>
+        <details class="palette">
+          <summary>32-colour palette</summary>
+          <ul id="palette-list" class="palette-list"></ul>
+        </details>
+      </div>
+      <ul class="catalog-grid" id="catalog-grid"></ul>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <p>Tile Atlas is a Loopfunder Help Build project.</p>
+      <a href="./LICENSE-TILES">Tile licence · CC BY 4.0</a>
+    </div>
+  </footer>
+</body>
+</html>

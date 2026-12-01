@@ -1,0 +1,9 @@
+Tile Atlas
+Copyright 2026 msanchezgrice and the contributors listed in the repository history.
+
+The project code is licensed under the Apache License, Version 2.0 (LICENSE).
+The terrain tile files in tiles/ are licensed under the Creative Commons
+Attribution 4.0 International licence (LICENSE-TILES). Attribute a reused tile
+to the artist listed in the generated tiles/index.json. Include the title,
+licence and a link to the source when reasonably practicable and indicate any
+changes you made.

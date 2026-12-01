@@ -1,0 +1,14 @@
+{
+  "item_id": "p009",
+  "title": "A warm-up - Clover pasture",
+  "brief": "Draw one original 16×16 pixel-art terrain tile for p009. Try clover pasture or choose another terrain from docs/FORMAT.md.\n\nUse the fixed palette, with at least four colours and at most 70% of any one colour. Each pair of opposite edges may have at most 2 mismatched pixels.\n\nMatch the opposite border pixels first. Lay in broad colour clusters and a few small accents, then inspect it repeated three by three.\n\nRun node tools/desk-check/local.mjs tiles/p009.json. Open a pull request titled p009 that only adds tiles/p009.json.",
+  "acceptance": "One new UTF-8 JSON file at tiles/p009.json, up to 4,096 bytes. Match docs/FORMAT.md and the 16×16 item spec. Each pair of opposite edges may have at most 2 mismatched pixels. Use at least four colours, cap each at 70%, and supply original pixel art. The local check must print ACCEPTED.",
+  "slot_path": "tiles/p009.json",
+  "check_kind": "auto",
+  "points": 10,
+  "depends_on": [],
+  "spec": {
+    "size": 16,
+    "seam_tolerance": 2
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "slug": "tile-atlas",
+  "title": "Tile Atlas",
+  "summary": "Build a library of pixel-art terrain from one shared palette. Every accepted tile joins a landscape you can browse and try in a three-by-three repeat.",
+  "item_one": "tile slot",
+  "item_many": "tile slots",
+  "built_one": "tile",
+  "built_many": "tiles",
+  "whole_name": "atlas",
+  "site_label": "See the atlas"
+}

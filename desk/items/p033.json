@@ -1,0 +1,14 @@
+{
+  "item_id": "p033",
+  "title": "An exact repeat - Blue ice",
+  "brief": "Draw one original 32×32 pixel-art terrain tile for p033. Try blue ice or choose another terrain from docs/FORMAT.md.\n\nUse the fixed palette, with at least four colours and at most 70% of any one colour. Both pairs of opposite edges must match exactly.\n\nMatch the opposite border pixels first. Lay in broad colour clusters and a few small accents, then inspect it repeated three by three.\n\nRun node tools/desk-check/local.mjs tiles/p033.json. Open a pull request titled p033 that only adds tiles/p033.json.",
+  "acceptance": "One new UTF-8 JSON file at tiles/p033.json, up to 4,096 bytes. Match docs/FORMAT.md and the 32×32 item spec. Both pairs of opposite edges must match exactly. Use at least four colours, cap each at 70%, and supply original pixel art. The local check must print ACCEPTED.",
+  "slot_path": "tiles/p033.json",
+  "check_kind": "auto",
+  "points": 30,
+  "depends_on": [],
+  "spec": {
+    "size": 32,
+    "seam_tolerance": 0
+  }
+}
