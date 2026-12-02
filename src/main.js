@@ -1,5 +1,7 @@
 import { slotCard, showPigments } from './field-guide.js';
 import { describeSwatches, paintRepeats, selectFragment } from './tile-view.js';
+import { startWorld } from './world-controls.js';
+import { slotStatus } from './world.js';
 import { drawIsland } from './landscape.js';
 
 const byId = id => document.getElementById(id);
@@ -50,26 +52,76 @@ function tileEntry(tile) {
 }
 
 async function openAtlas() {
-  const response = await fetch('./tiles/index.json');
+  const response = await fetch('./tiles/index.json', {signal:AbortSignal.timeout(8000)});
   if (!response.ok) throw new Error('Catalogue unavailable');
-  const { tiles, palette, openItems = [] } = await response.json();
+  const index = await response.json();
+  let {palette} = index;
+  let tiles = [], openItems = [], activity, selected;
   const filter = byId('slot-tier');
+  const mapGuide = byId('map-guide');
+  const mapHint = 'Select terrain · + shows a slot';
+  function describeMarker(event) {
+    const focused = event.type === 'focusout' ? event.relatedTarget : document.activeElement;
+    const hovered = event.type === 'pointerover' ? event.target : null;
+    const marker = focused?.closest?.('[data-slot-marker]') ?? hovered?.closest('[data-slot-marker]');
+    mapGuide.textContent = marker?.getAttribute('aria-label') || mapHint;
+  }
+  for (const type of ['pointerover','pointerleave','focusin','focusout'])
+    byId('island').addEventListener(type,describeMarker);
+  let cards = new Map();
   function drawSlots() {
     const visible = openItems.filter(item => filter.value === 'all' || item.detail.tier === filter.value);
-    byId('open-slots').replaceChildren(...visible.map(slotCard));
-    byId('slot-count').textContent = visible.length + (visible.length === 1 ? ' open slot' : ' open slots');
+    const next = new Map();
+    for (const item of visible) {
+      const id = item.item_id, status = slotStatus(activity,id);
+      const key = JSON.stringify([item.detail,item.title,status]);
+      const previous = cards.get(id);
+      if (previous?.key === key) { next.set(id,previous); continue; }
+      const card = slotCard(item,status);
+      if (previous?.card.querySelector('details')?.open) card.querySelector('details').open = true;
+      previous?.card.replaceWith(card);
+      next.set(id,{key,card});
+    }
+    if ([...next.keys()].join() !== [...cards.keys()].join())
+      byId('open-slots').replaceChildren(...[...next.values()].map(entry=>entry.card));
+    cards = next;
+    const open = visible.filter(item => !slotStatus(activity,item.item_id)).length;
+    byId('slot-count').textContent = open + (open === 1 ? ' open slot' : ' open slots');
   }
   filter.addEventListener('change', drawSlots);
-  drawSlots();
-  byId('commissions').hidden = false;
-  if (!tiles.length) {
-    byId('load-state').textContent = 'Uncharted terrain. The first checked tile will start the island.';
-    byId('map-guide').textContent = 'Survey awaiting its first tile';
-    return;
+  function publish(index, state) {
+    const focus = document.activeElement;
+    const activeId = focus?.closest?.('[data-slot-marker],[data-tile],.slot-card,.tile-link');
+    const selector = activeId?.dataset.slotMarker ? '[data-slot-marker="' + activeId.dataset.slotMarker + '"]'
+      : activeId?.id ? '#' + activeId.id : activeId?.dataset.tile ? '[data-tile="' + activeId.dataset.tile + '"]'
+      : activeId?.classList.contains('tile-link') ? '.tile-link[href="' + activeId.hash + '"]' : null;
+    const inventory = tiles;
+    activity = state;
+    palette = index.palette;
+    tiles = index.tiles.toSorted((a,b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
+    openItems = index.openItems || [];
+    drawSlots();
+    drawIsland(byId('island'), tiles, palette, openItems.map(item => ({item,status:slotStatus(state,item.item_id)})));
+    if (JSON.stringify(inventory) !== JSON.stringify(tiles) || !selected) {
+      byId('catalog-grid').replaceChildren(...tiles.map(tileEntry));
+      const next = tiles.find(tile => tile.id === selected?.id) ?? tiles[0];
+      if (next) select(next,false);
+      else selected = null;
+    }
+    byId('tile-count').textContent = String(tiles.length).padStart(2,'0');
+    byId('kind-count').textContent = String(new Set(tiles.map(tile => tile.kind)).size).padStart(2,'0');
+    for (const id of ['hero-facts','atlas-layout','palette','index-link']) byId(id).hidden = !tiles.length;
+    byId('load-state').hidden = Boolean(tiles.length);
+    if (!tiles.length) byId('load-state').textContent = 'Uncharted terrain. The first checked tile will start the island.';
+    mapGuide.textContent = mapHint;
+    byId('commissions').hidden = false;
+    if (selector && focus !== document.activeElement) {
+      const replacement = focus.isConnected ? focus : document.querySelector(selector);
+      const child = focus.matches('.slot-link') ? '.slot-link' : focus.matches('summary') ? 'summary' : null;
+      const target = child && replacement !== focus ? replacement?.querySelector(child) ?? replacement : replacement;
+      target?.focus({preventScroll:true});
+    }
   }
-  tiles.sort((a,b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
-  drawIsland(byId('island'), tiles, palette);
-  for (const tile of tiles) byId('catalog-grid').append(tileEntry(tile));
   for (const [index, { name, hex }] of Object.entries(palette)) {
     const chip = node('li', '');
     const colour = node('span', 'colour');
@@ -77,14 +129,7 @@ async function openAtlas() {
     chip.append(colour, node('code', '', index), node('span', '', name));
     byId('palette-list').append(chip);
   }
-  byId('tile-count').textContent = String(tiles.length).padStart(2, '0');
-  byId('kind-count').textContent = String(new Set(tiles.map(tile => tile.kind)).size).padStart(2, '0');
   byId('colour-count').textContent = Object.keys(palette).length;
-  byId('map-guide').textContent = 'Select a patch to inspect ↗';
-  for (const id of ['hero-facts', 'atlas-layout', 'palette', 'index-link']) byId(id).hidden = false;
-  byId('load-state').hidden = true;
-
-  let selected;
   let repeat = 3;
   function paint() {
     const canvas = byId('preview');
@@ -148,11 +193,24 @@ async function openAtlas() {
   document.addEventListener('click', event => {
     if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) return;
     const href = event.target.closest('a')?.getAttribute('href');
-    if (href === location.hash && href === `#${selected.id}`) reveal();
+    if (href === location.hash && href === `#${selected?.id}`) reveal();
   });
-  const follow = initial => selectFragment(tiles, location.hash, initial, select, reveal);
+  function follow(initial) {
+    const slot = openItems.find(item => ['#slot-' + item.item_id,'#' + item.item_id].includes(location.hash));
+    if (slot) {
+      const card = 'slot-' + slot.item_id;
+      if (!byId(card)) { filter.value = 'all'; drawSlots(); }
+      byId(card)?.focus();
+    } else if (tiles.length) selectFragment(tiles, location.hash, initial, select, reveal);
+  }
+  byId('island').addEventListener('click', event => {
+    const marker = event.target.closest('[data-slot-marker]');
+    if (marker && location.hash === '#slot-' + marker.dataset.slotMarker) follow(false);
+  });
+  publish(index, null);
   follow(true);
   window.addEventListener('hashchange', () => follow(false));
+  startWorld(index, publish);
 }
 
 openAtlas().catch(() => {

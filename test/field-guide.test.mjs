@@ -22,6 +22,7 @@ class Element {
   getBoundingClientRect() { return {top: 4, bottom: 150}; }
   getContext() { return { fillRect() {} }; }
   toDataURL() { return 'data:image/png;base64,AA=='; }
+  querySelector() { return null; }
   focus() {}
   *walk() { yield this; for (const child of this.children) yield* child.walk(); }
 }
@@ -45,7 +46,7 @@ test('catalogue opens every credited repeat and renders all illustrated briefs, 
   get('slot-tier').value = 'all';
   const win = new Element('window');
   const doc = {
-    documentElement: new Element('html'), getElementById: get, createElement: tag => new Element(tag),
+    hidden:true, documentElement: new Element('html'), getElementById: get, createElement: tag => new Element(tag),
     createElementNS: (_,tag) => new Element(tag), addEventListener() {},
     querySelectorAll: query => query === '.tile-link' ? [...get('catalog-grid').walk()].filter(el => el.tag === 'a') : [],
   };
@@ -62,7 +63,7 @@ test('catalogue opens every credited repeat and renders all illustrated briefs, 
   assert.equal(get('catalog-grid').children.length,index.tiles.length);
   const featured = index.tiles.find(tile => tile.tier === 'showcase') ?? index.tiles[0];
   if (featured) assert.equal(get('tile-title').textContent,featured.title);
-  for (const [i,tile] of index.tiles.entries()) {
+  for (const [i,tile] of index.tiles.toSorted((a,b)=>Number(b.tier === 'showcase')-Number(a.tier === 'showcase')).entries()) {
     assert.equal(get('catalog-grid').children[i].children[0].children[0].src,'thumbs/' + tile.id + '.svg');
     location.hash = '#' + tile.id;
     win.events.hashchange();
@@ -83,9 +84,9 @@ test('catalogue opens every credited repeat and renders all illustrated briefs, 
       const descendants = [...cards[i].walk()];
       assert.ok(descendants.some(el => el.tag === 'img' && el.src === item.detail.preview));
       assert.ok(descendants.some(el => el.textContent === item.detail.summary));
-      assert.ok(descendants.some(el => el.textContent.includes(item.detail.effort.minutes + ' min · ' + item.detail.effort.model)));
+      assert.ok(descendants.some(el => el.textContent === item.detail.effort.minutes + ' min · ' + item.detail.effort.model + ' effort'));
       assert.ok(item.detail.needs.every(need => descendants.some(el => el.textContent === need)));
-      assert.ok(descendants.some(el => el.href === 'https://loopfunder.com/help-build/tile-atlas'));
+      assert.ok(descendants.some(el => el.textContent === 'Claim this spot' && el.href === 'https://loopfunder.com/help-build/tile-atlas?claim=' + item.item_id));
     }
   }
 });

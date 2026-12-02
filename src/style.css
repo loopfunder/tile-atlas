@@ -138,3 +138,37 @@ summary { padding: 13px 0; color: var(--label); } summary span:first-child { fon
 .slot-needs .quiet { margin-top: 8px; }
 .slot-link { color: var(--label); font-size: .82rem; font-weight: 650; justify-self: start; }
 @media (max-width: 420px) { .bar-tools { gap: 7px; font-size: .75rem; } }
+
+.world-strip { padding-block: 14px; border-block: 1px solid var(--line); }
+.world-tools, #replay-panel { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 15px; }
+.world-tools h2 { font-size: 1.35rem; margin-right: auto; }
+.world-strip button,.world-strip select { border: 1px solid var(--line); color: var(--ink); background: var(--card); padding: 5px 9px; font: inherit; }
+.world-strip { font-size: .85rem; }
+#happening { list-style: none; padding: 0; color: var(--mute); margin-top: 6px; }
+#replay-status { flex-basis: 100%; }
+#scrub { max-width: 100%; vertical-align: middle; }
+.map-marker circle { fill: var(--paper); stroke: var(--ink); stroke-width: .75; }
+.map-marker .marker-hit { fill: transparent; stroke: none; }
+.map-marker path { stroke: var(--ink); stroke-width: 1.5; fill: none; }
+.map-marker.claimed circle:not(.marker-hit), .map-marker.checking circle:not(.marker-hit) { fill: #ffe0a2; stroke: #433322; }
+.map-marker.claimed path, .map-marker.checking path { stroke: #433322; }
+.map-marker:focus-visible circle:not(.marker-hit), .map-marker:hover circle:not(.marker-hit) { stroke: var(--ochre); stroke-width: 3; }
+.slot-how,.slot-status { grid-column: 1/-1; font-size: .83rem; color: var(--mute); }
+.visitor-marker { fill: #f7deb5; stroke: #342c24; stroke-width: 2; pointer-events: none; }
+.arrived .rim { stroke: var(--ochre); stroke-width: 3; }
+@media (prefers-reduced-motion: no-preference) {
+  .map-marker.checking circle:not(.marker-hit) { animation: checking 1.2s ease-in-out infinite alternate; }
+  @keyframes checking { to { stroke-width: 3; } }
+  .map-marker.checking .slot-outline { animation: checking 1.2s ease-in-out infinite alternate; }
+  .arrived .rim { animation: settle 1.2s ease-out; }
+  @keyframes settle { from { stroke-width: 6; } }
+}
+.map-marker.archived circle:not(.marker-hit) { fill: var(--field); stroke-dasharray: 2 1; }
+.map-marker.archived path { display: none; }
+
+.map-marker .slot-outline { fill: transparent; stroke: none; }
+.map-marker.checking .slot-outline { stroke: #ffe0a2; stroke-width: 1.5; }
+.former-tile > :is(use,path:not(.rim)) { visibility: hidden; }
+.former-tile .rim { fill: var(--field); stroke: var(--ink); stroke-dasharray: 3 2; }
+.recording { flex-basis: 100%; }
+.recording video { display: block; max-width: 100%; width: 32rem; }

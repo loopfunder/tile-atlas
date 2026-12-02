@@ -73,3 +73,26 @@ listed in the published index when reusing a tile. See [LICENSE](LICENSE),
 - Restrict creation of other branches with the desk's GitHub App on the bypass
   list so it can manage its `desk/` branches.
 - The Pages workflow skips private repositories.
+
+## Watch the atlas
+
+Choose a plus on the terrain sheet to see that slot’s drawing brief. **Claim this spot**
+opens the matching reservation on the project board. A flag identifies a claimed
+tile and a check marks one under review. Select the terrain itself or a field-index
+entry to inspect the published pixels and artist credit.
+
+**Replay** (or `?replay=1`) has a position slider, playback speed and a return to
+live. Earlier tiles whose artwork is gone appear as outlines. Tiles missing dates
+appear in slot order after the dated history. The recorded atlas is also available
+in [the original clip](shots/replay.webm) and [poster](shots/replay.jpg).
+
+To export the interactive replay with an existing Playwright Chromium and ffmpeg,
+serve the generated site as above, then run:
+
+```sh
+node tools/make-replay.mjs http://127.0.0.1:8080/ ./preview-shots
+```
+
+The optional tool writes `replay.webm` and `replay.jpg` in the chosen directory
+(default `shots`). Set `REPLAY_PLAYWRIGHT` to an existing Playwright module path
+if needed. Neither the viewer nor the checks require these tools.

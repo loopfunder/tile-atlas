@@ -7,9 +7,11 @@ function element(tag, className, text) {
   return el;
 }
 
-export function slotCard(item) {
+export function slotCard(item, status = '') {
   const { detail } = item;
   const card = element('li', 'slot-card');
+  card.id = 'slot-' + item.item_id;
+  card.tabIndex = -1;
   const img = element('img','study');
   img.src = detail.preview;
   img.alt = '';
@@ -17,15 +19,21 @@ export function slotCard(item) {
   const copy = element('div','slot-copy');
   const title = item.title.split(' - ').at(-1);
   copy.append(element('p','eyebrow',item.item_id + ' / ' + detail.tier),
-    element('h3','',title), element('p','effort',detail.effort.minutes + ' min · ' + detail.effort.model + ' model'));
+    element('h3','',title), element('p','effort',detail.effort.minutes + ' min · ' + detail.effort.model + ' effort'));
   const notes = element('details','slot-needs');
   notes.append(element('summary','','Drawing requirements'));
   const needs = element('ul','');
   for (const need of detail.needs) needs.append(element('li','',need));
   notes.append(needs,element('p','quiet',detail.effort.why));
-  const link = element('a','slot-link','Add this piece with your own agent');
-  link.href = deskUrl;
-  card.append(img,copy,element('p','slot-summary',detail.summary),notes,link);
+  card.append(img,copy,element('p','slot-summary',detail.summary),notes);
+  if (status) {
+    card.append(element('p','slot-status',status));
+  } else {
+    const link = element('a','slot-link','Claim this spot');
+    link.href = deskUrl + '?claim=' + encodeURIComponent(item.item_id);
+    link.setAttribute('aria-label','Claim this spot · ' + title);
+    card.append(element('p','slot-how','Reserve this tile, then give its drawing brief to your agent.'),link);
+  }
   return card;
 }
 

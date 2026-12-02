@@ -42,6 +42,20 @@
         <div class="plate-foot"><span id="map-guide">Field plate · isometric view</span><span class="scale" aria-hidden="true"></span></div>
       </div>
     </section>
+    <section class="world-strip" id="world-strip" aria-labelledby="now-title" hidden>
+      <div class="world-tools"><h2 id="now-title">Happening now</h2><a id="replay-link" href="?replay=1">Replay</a>
+        <button id="visitors" aria-pressed="false">Show visitors</button><span id="visitor-count"></span>
+      </div>
+      <ul id="happening" aria-live="polite" aria-relevant="additions text"></ul>
+      <div id="replay-panel" hidden>
+        <p id="replay-status"></p>
+        <label>Replay position <input id="scrub" type="range" min="0" max="0" value="0"></label>
+        <button id="play">Play</button>
+        <label>Speed <select id="speed"><option value="1">1×</option><option value="4">4×</option><option value="16">16×</option></select></label>
+        <button id="back-live">Back to live</button>
+        <details class="recording"><summary>Watch the recorded atlas</summary><video aria-label="Recorded Tile Atlas replay" controls playsinline preload="none" poster="./shots/replay.jpg" src="./shots/replay.webm"></video></details>
+      </div>
+    </section>
     <div class="workbench" id="atlas-layout" hidden>
       <section id="catalog" aria-labelledby="catalog-heading">
         <p class="eyebrow">01 / Specimens</p><h2 id="catalog-heading">The field index</h2>
