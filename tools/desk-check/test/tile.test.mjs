@@ -162,7 +162,10 @@ test('CI reads only the fixed extracted file and base spec, with a fail-closed f
   const gate = join(dir, 'gate.json');
   const submission = join(dir, 'submission.json');
   const args = ['--gate', gate, '--out', dir, '--existing', existing, '--specs', specs];
-  const body = JSON.stringify(currentDrawing);
+  // CI compares with published studies, so the gated submission is the accepted p004 drawing,
+  // retitled, with its own file absent from this scratch base folder.
+  const moved = { ...JSON.parse(readFileSync(join(root, 'tiles/p004.json'))), title: 'Moved Piece' };
+  const body = JSON.stringify(moved);
   const metadata = { kind: 'add', file: 'submission.json', item_id: id, path: 'tiles/p004.json',
     bytes: Buffer.byteLength(body), sha256: createHash('sha256').update(body).digest('hex') };
   const verdict = () => JSON.parse(readFileSync(join(dir, 'verdict.json'), 'utf8'));
@@ -171,7 +174,7 @@ test('CI reads only the fixed extracted file and base spec, with a fail-closed f
   writeFileSync(gate, JSON.stringify(metadata));
   const accepted = cli(args);
   assert.equal(accepted.status, 0, accepted.stdout + accepted.stderr);
-  assert.match(accepted.stdout, /ACCEPTED: p004 \(16 x 16, 6 colours,/);
+  assert.match(accepted.stdout, /ACCEPTED: p004 \(16 x 16, \d+ colours,/);
   assert.equal(final().status, 0);
   for (const change of [{ file: '../p004.json' }, { item_id: 'p005' }, { path: 'tiles/p005.json' },
     { kind: 'bogus' }, { bytes: 0 }, { sha256: '0'.repeat(64) }]) {

@@ -11,6 +11,14 @@
     "p003"
   ],
   "specs": true,
+  "references": [
+    "*.md",
+    "**/*.md",
+    "docs/**/*.json",
+    "test/**/*.json",
+    "test/tile-fixtures.mjs",
+    "tools/desk-check/make-art.mjs"
+  ],
   "pages": [
     "index.html",
     "src",

@@ -13,6 +13,9 @@ const kinds = ['grass', 'water', 'stone', 'sand', 'snow'];
 const seed = id => makeFoundingArt({ item_id: id, spec: { size: id === 'p001' ? 16 : 32 } });
 const foundingInventory = () => new Map(['p001', 'p002', 'p003'].map(id =>
   [canonicalKey(seed(id).rows), id]));
+// An accepted piece moved to another slot, with its own file left out of the test's base
+// folder: a passing submission that is neither a published study nor generated.
+const moved = (from, id) => ({ ...JSON.parse(readFileSync(join(root, 'tiles', from + '.json'))), id, title: 'Moved Piece' });
 const study = id => JSON.parse(readFileSync(join(root, 'test/quality-witnesses/passing', id + '.json')));
 const square = (n, pixel) => Array.from({ length: n }, (_, y) =>
   Array.from({ length: n }, (_, x) => pixel(x, y)).join(''));
@@ -219,7 +222,8 @@ function cli(args) {
 test('strict file and byte boundaries at the CLI, including a sparse oversized file', t => {
   const dir = workspace(t);
   const path = join(dir, 'p004.json');
-  const tile = { ...study('p004'), title: '𐐀'.repeat(60) };
+  // The published starter study is a reference now; the accepted p004 is absent from this base folder.
+  const tile = { ...moved('p004', 'p004'), title: '𐐀'.repeat(60), kind: 'grass' }; // the cases below edit "grass"
   const text = JSON.stringify(tile);
   const padded = text + ' '.repeat(4096 - Buffer.byteLength(text));
   for (const [bytes, ok, reason] of [
@@ -313,7 +317,7 @@ test('full inventory and maximum byte count finish within the per-check budget',
       const rows = square(n, (x, y) => base[y % (n - 1)][x % (n - 1)]);
       // Distinct short markers in an otherwise periodic field exercise equal prefixes.
       rows[2] = rows[2].slice(0, 2) + 'v' + slot.toString(16).padStart(2, '0') + rows[2].slice(5);
-      const text = JSON.stringify({ id, kind: 'water', title: '海', rows: slot === 33 ? study('p024').rows : rows });
+      const text = JSON.stringify({ id, kind: 'water', title: '海', rows: slot === 33 ? moved('p033', id).rows : rows });
       const body = text + ' '.repeat(4096 - Buffer.byteLength(text));
       writeFileSync(join(slot === 33 ? dir : existing, id + '.json'), body);
     }

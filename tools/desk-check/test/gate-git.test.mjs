@@ -10,6 +10,7 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { makeFoundingArt } from '../make-art.mjs';
+import { checkTile, statsSummary } from '../tile.mjs';
 import { buildAllItems } from '../make-items.mjs';
 
 const GATE = join(dirname(fileURLToPath(import.meta.url)), '..', 'gate.mjs');
@@ -27,7 +28,10 @@ const project = {
 
 const seedItem = buildAllItems()[0];
 const spec = seedItem.spec;
-const GOOD_TILE = { ...JSON.parse(readFileSync(new URL('../../../test/quality-witnesses/passing/p004.json', import.meta.url))), id: 'p002' };
+// The accepted p004 moved to the 16×16 p002 test item (its own file is not in these base folders);
+// the published starter study is a reference now.
+const GOOD_TILE = { ...JSON.parse(readFileSync(new URL('../../../tiles/p004.json', import.meta.url))), id: 'p002', title: 'Moved Piece' };
+const GOOD_SUMMARY = statsSummary('p002', checkTile(JSON.stringify(GOOD_TILE), { expectedId: 'p002', spec }).stats);
 const BASE_TILE = makeFoundingArt(seedItem);
 const P002_ITEM = { item_id: 'p002', slot_path: 'tiles/p002.json', spec };
 
@@ -273,7 +277,7 @@ test('real git: an ordinary added tile passes end to end (gate, tile check, fina
       assert.equal(JSON.parse(readFileSync(join(ctx.scratch, 'gate.json'), 'utf8')).kind, 'add');
       const rest = runRest(ctx, r.status);
       assert.equal(rest.tile.status, 0, rest.tile.stdout + rest.tile.stderr);
-      assert.match(rest.tile.stdout, /^ACCEPTED: p002 \(16 x 16, 6 colours, dominant 83\/256, seams L\/R 0, T\/B 0\)$/m);
+      assert.ok(rest.tile.stdout.split('\n').includes(`ACCEPTED: ${GOOD_SUMMARY}`), rest.tile.stdout);
       assert.equal(rest.final.status, 0, rest.final.stdout + rest.final.stderr);
       assert.match(rest.final.stdout, /^ACCEPTED: p002$/m);
       // and the title rule still applies

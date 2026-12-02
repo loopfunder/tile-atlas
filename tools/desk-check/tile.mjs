@@ -3,13 +3,15 @@
 // node tools/desk-check/tile.mjs tiles/p004.json [--id p004] [--existing tiles] [--specs desk/items]
 // node base/tools/desk-check/tile.mjs --gate scratch/gate.json --existing base/tiles --specs base/desk/items --out scratch
 import { createHash } from 'node:crypto';
-import { statSync } from 'node:fs';
+import { existsSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve } from 'node:path';
-import { fileURLToPath } from 'node:url';
+import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import palette from '../../src/palette.json' with { type: 'json' };
-import { decodeUtf8, finish, readBoundedFile } from './lib/common.mjs';
+import { decodeUtf8, finish, readBaseJson, readBoundedFile } from './lib/common.mjs';
+import { collectReferences, describeReference, sha256 } from './lib/references.mjs';
 import { makeArt, makeFoundingArt } from './make-art.mjs';
+import { buildAllItems } from './make-items.mjs';
 import { profile, distance, doubled } from './lib/texture.mjs';
 import { parseStrictJson } from './lib/strict-json.mjs';
 
@@ -239,6 +241,19 @@ export function archivedSpec(specs, id, text, spec) {
   return spec;
 }
 
+// Peer profiles depend only on the canonical key; reuse them across checks in one run.
+const peerProfiles = new Map();
+function peerProfile(key) {
+  let cached = peerProfiles.get(key);
+  if (!cached) {
+    const [size, pixels] = key.split(':');
+    const peer = pixels.match(size === '16' ? /.{16}/g : /.{32}/g);
+    cached = { peer, histogram: profile(peer).histogram, doubled: null };
+    if (peerProfiles.size < 4096) peerProfiles.set(key, cached);
+  }
+  return cached;
+}
+
 function judgeQuality(rows, quality, existing) {
   const { measures, histogram } = profile(rows);
   for (const [key, value] of Object.entries(measures)) {
@@ -246,12 +261,12 @@ function judgeQuality(rows, quality, existing) {
   }
   const enlarged = rows.length === 16 ? profile(doubled(rows)).histogram : null;
   for (const [key, id] of existing) {
-    const [size, pixels] = key.split(':');
-    const peer = pixels.match(size === '16' ? /.{16}/g : /.{32}/g);
-    const peerHistogram = profile(peer).histogram;
+    const cached = peerProfile(key);
+    const { peer, histogram: peerHistogram } = cached;
     let score = distance(histogram, peerHistogram);
     if (rows.length !== peer.length) {
-      const aligned = enlarged ? distance(enlarged, peerHistogram) : distance(histogram, profile(doubled(peer)).histogram);
+      if (!enlarged) cached.doubled ??= profile(doubled(peer)).histogram;
+      const aligned = enlarged ? distance(enlarged, peerHistogram) : distance(histogram, cached.doubled);
       score = Math.min(score, aligned);
     }
     const minimum = Math.max(quality.distance, existing.minimumDistances?.get(id) ?? 0);
@@ -276,19 +291,114 @@ export function checkTile(text, { expectedId, spec, existing = new Map() }) {
   }
 }
 
-export function checkAgainstBase({ text, itemId, existing, specs, skipId, publication = false }) {
+// ---- Published references: removed pieces and published studies -----------
+// Git history of the checker's own repository (the trusted base in CI) holds
+// every removed slot file and every version of the studies named by the
+// `references` globs in desk/kit.json. Each text yields zero or more square
+// grids; the current published generators add their outputs. A new submission
+// faces them with the same exact-copy key and texture distance as accepted
+// peers, at the target slot's own minimum.
+export const REFERENCE_PIECE_LIMIT = 512;
+const SLOT_RE = /^tiles\/(p[0-9]{3})\.json$/;
+const isSlotPath = (path) => SLOT_RE.test(path) && validId(SLOT_RE.exec(path)[1]);
+const isGrid = (rows) => Array.isArray(rows) && validSize(rows.length) &&
+  rows.every((row) => typeof row === 'string' && row.length === rows.length && [...row].every((c) => COLOURS.includes(c)));
+
+// Every square grid inside a parsed study: a `rows` list, a bare list of row
+// strings, or many of them in a table. Anything else yields nothing.
+export function gridsIn(value, depth = 0) {
+  if (depth > 8 || value === null || typeof value !== 'object') return [];
+  if (isGrid(value)) return [value];
+  return (Array.isArray(value) ? value : Object.values(value)).flatMap((child) => gridsIn(child, depth + 1));
+}
+
+async function generatorOutputs(root) {
+  const outputs = [];
+  for (const item of buildAllItems().slice(0, 3)) {
+    for (const size of [16, 32]) {
+      const sized = { ...item, spec: { ...item.spec, size } };
+      outputs.push([makeFoundingArt(sized).rows, `tools/desk-check/make-art.mjs#founding-${item.item_id}-${size}`]);
+      outputs.push([makeArt(sized).rows, `tools/desk-check/make-art.mjs#${item.item_id}-${size}`]);
+    }
+  }
+  const fixtures = join(root, 'test', 'tile-fixtures.mjs');
+  if (existsSync(fixtures)) {
+    const { sample } = await import(pathToFileURL(fixtures).href);
+    for (const size of [16, 32]) outputs.push([sample('p004', size).rows, `test/tile-fixtures.mjs#sample-${size}`]);
+  }
+  return outputs;
+}
+
+async function collectPublished(root, requireHistory) {
+  const kit = join(root, 'desk', 'kit.json');
+  if (!existsSync(kit) && requireHistory) fail('the trusted checkout has no desk/kit.json to name its published studies');
+  const globs = existsSync(kit) ? readBaseJson(kit).references ?? [] : [];
+  const { history, references, accepted } = collectReferences({
+    root, catalog: 'tiles', isSlot: isSlotPath, globs, requireHistory,
+  });
+  const pieces = new Map(); // canonical key -> provenance label
+  const drawings = new Map(); // canonical key -> rows as published
+  const counts = { removed: 0, study: 0, generator: 0, texts: references.length, unparsed: 0, duplicates: 0 };
+  const add = (rows, label, kind) => {
+    const key = canonicalKey(rows);
+    if (pieces.has(key)) {
+      counts.duplicates++;
+      return;
+    }
+    if (pieces.size >= REFERENCE_PIECE_LIMIT) fail('too many published references to verify');
+    pieces.set(key, label);
+    drawings.set(key, rows);
+    counts[kind]++;
+  };
+  for (const reference of references) {
+    let grids = [];
+    try {
+      grids = gridsIn(JSON.parse(reference.text));
+    } catch {}
+    if (!grids.length) counts.unparsed++;
+    for (const [n, rows] of grids.entries()) {
+      add(rows, describeReference(grids.length > 1 ? { ...reference, path: `${reference.path}#${n + 1}` } : reference), reference.kind);
+    }
+  }
+  for (const [rows, path] of await generatorOutputs(root)) add(rows, `published study ${path} (current generator output)`, 'generator');
+  return { history, accepted, pieces, drawings, counts };
+}
+
+const publishedCache = new Map();
+export function loadPublishedReferences({ root = ROOT, requireHistory = false } = {}) {
+  const key = `${requireHistory}:${root}`;
+  if (!publishedCache.has(key)) {
+    const pending = collectPublished(root, requireHistory);
+    pending.catch(() => publishedCache.delete(key));
+    publishedCache.set(key, pending);
+  }
+  return publishedCache.get(key);
+}
+
+export const HISTORY_SKIPPED_NOTE = 'NOTE: no full Git history here, so the removed-piece and published-study check was skipped; CI runs it.';
+
+export function checkAgainstBase({ text, itemId, existing, specs, skipId, publication = false, published }) {
   let spec = loadSpec(specs, itemId);
   if (publication) spec = archivedSpec(specs, itemId, text, spec);
   const references = loadExistingKeys(existing, { skipId, specs });
   // Keep printed examples reserved even if their original atlas slot reopens.
+  const exempt = new Set();
   for (const id of ['p001', 'p002', 'p003']) {
-    if ((publication || skipId === itemId) && id === itemId) continue;
+    const own = (publication || skipId === itemId) && id === itemId;
     const item = { item_id: id, spec: { size: id === 'p001' ? 16 : 32 } };
     const drawings = [[makeArt(item), `docs/seeds/${id}.json`]];
     if (id === 'p001') drawings.push([makeFoundingArt(item), 'docs/FORMAT.md']);
     for (const [drawing, path] of drawings) {
       const key = canonicalKey(drawing.rows);
-      if (!references.has(key)) references.set(key, path);
+      if (own) exempt.add(key);
+      else if (!references.has(key)) references.set(key, path);
+    }
+  }
+  // A readback of accepted bytes is never compared with the published corpus,
+  // and publication (the registry) never consults it.
+  if (published && !publication && !published.accepted.has(sha256(Buffer.from(text, 'utf8')))) {
+    for (const [key, label] of published.pieces) {
+      if (!exempt.has(key) && !references.has(key)) references.set(key, label);
     }
   }
   const result = checkTile(text, { expectedId: itemId, spec, existing: references });
@@ -300,7 +410,7 @@ export function statsSummary(id, { size, colours, dominant, leftRight, topBottom
   return `${id} (${size} x ${size}, ${colours} colours, dominant ${dominant}/${size * size}, seams L/R ${leftRight}, T/B ${topBottom})`;
 }
 
-function main() {
+async function main() {
   const { values, positionals } = parseArgs({
     allowPositionals: true,
     options: Object.fromEntries(['gate', 'out', 'id', 'existing', 'specs'].map((name) => [name, { type: 'string' }])),
@@ -341,7 +451,10 @@ function main() {
     if (metadata && (metadata.bytes !== bytes.length || metadata.sha256 !== createHash('sha256').update(bytes).digest('hex'))) {
       fail('submission.json does not match the size and digest recorded by the gate');
     }
-    const { stats } = checkAgainstBase({ text: decodeTile(bytes), itemId, existing, skipId,
+    // CI (--gate) runs from the trusted base checkout and fails closed without its full history.
+    const published = await loadPublishedReferences({ requireHistory: Boolean(metadata) });
+    if (!published.history) console.log(HISTORY_SKIPPED_NOTE);
+    const { stats } = checkAgainstBase({ text: decodeTile(bytes), itemId, existing, skipId, published,
       specs: resolve(values.specs ?? join(ROOT, 'desk', 'items')) });
     return finish(out, { stage: 'tile', accepted: true, item_id: itemId, summary: statsSummary(itemId, stats) });
   } catch (error) {
@@ -349,4 +462,4 @@ function main() {
   }
 }
 
-if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = main();
+if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) process.exitCode = await main();
