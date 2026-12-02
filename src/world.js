@@ -51,18 +51,17 @@ export function publishedTiles(tiles, state, withdrawn) {
 }
 
 export function buildReplay(built, history, ids) {
+  // Removed pieces never appear in the public replay: only installations that still stand are replayed,
+  // so a refilled slot shows up as an ordinary arrival.
   const known = new Set(ids), published = new Set(built), covered = new Set();
   const steps = [];
   for (const [installation,row] of history.slice(0,5000).entries()) {
-    const id = row?.item_id, start = Date.parse(row?.accepted_at), end = Date.parse(row?.removed_at);
-    if (!known.has(id) || !Number.isFinite(start)) continue;
-    const archived = Number.isFinite(end) && end >= start;
-    if (!archived && !published.has(id)) continue;
-    steps.push({id, at:start, removed:false, archived, installation});
-    if (archived) steps.push({id, at:end, removed:true, installation});
-    else covered.add(id);
+    const id = row?.item_id, start = Date.parse(row?.accepted_at);
+    if (!known.has(id) || !Number.isFinite(start) || row.removed_at || !published.has(id) || covered.has(id)) continue;
+    steps.push({id, at:start, removed:false, archived:false, installation});
+    covered.add(id);
   }
-  steps.sort((a,b)=>a.at-b.at || a.installation-b.installation || Number(a.removed)-Number(b.removed));
+  steps.sort((a,b)=>a.at-b.at || a.installation-b.installation);
   for (const id of [...published].sort()) {
     if (!covered.has(id)) steps.push({id, at:null, removed:false, archived:false, installation:-1});
   }

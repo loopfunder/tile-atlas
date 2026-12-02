@@ -117,9 +117,8 @@ export function startWorld(initial, publish) {
     const when = last && !date ? 'Published tile · date unavailable' : date;
     const name = last && (index.tiles.find(t=>t.id===last.id)?.title ??
       index.openItems.find(i=>i.item_id===last.id)?.title.split(' - ').at(-1) ?? last.id);
-    const change = last && name + (last.removed ? ' removed' : ' placed');
-    const archiveNote = last?.archived ? 'Earlier tile shown in outline' : '';
-    el('replay-status').textContent = [when, active.size + (active.size===1?' tile':' tiles'),change,archiveNote].filter(Boolean).join(' · ');
+    const change = last && name + ' placed';
+    el('replay-status').textContent = [when, active.size + (active.size===1?' tile':' tiles'),change].filter(Boolean).join(' · ');
     el('scrub').setAttribute('aria-valuetext',el('replay-status').textContent);
   }
   function advance() {

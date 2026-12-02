@@ -29,7 +29,7 @@ test('a desk snapshot replaces leases, released slots reopen, and only registry 
   assert.ok(state.removed.has('p002'));
 });
 
-test('replay orders installations and removals, includes undated published tiles and ends at the current registry', () => {
+test('replay lists standing installations only, includes undated published tiles and ends at the current registry', () => {
   assert.equal(typeof world.buildReplay,'function');
   const history = [
     {item_id:'p002',accepted_at:stamp(3)},
@@ -37,10 +37,10 @@ test('replay orders installations and removals, includes undated published tiles
     {item_id:'../outside',accepted_at:stamp(1)}
   ];
   const steps = world.buildReplay(['p002','p003'], history, ids);
-  assert.deepEqual(steps.map(s=>[s.id,s.removed]),[['p001',false],['p001',true],['p002',false],['p003',false]]);
+  assert.deepEqual(steps.map(s=>[s.id,s.removed]),[['p002',false],['p003',false]]);
+  assert.ok(steps.every(step => !step.removed && !step.archived));
   assert.deepEqual([...world.frame(steps,0).keys()],[]);
-  assert.deepEqual([...world.frame(steps,2).keys()],[]);
-  assert.deepEqual([...world.frame(steps,4).keys()],['p002','p003']);
+  assert.deepEqual([...world.frame(steps,2).keys()],['p002','p003']);
   assert.equal(steps.at(-1).at,null);
 });
 
@@ -77,13 +77,13 @@ test('a replacement waits for a registry change before reusing a withdrawn tile 
   assert.equal(withdrawn.size,0);
 });
 
-test('an older removal cannot erase a later installation of the same slot in a replay frame', () => {
+test('a refilled slot replays as one ordinary arrival, never as a removal', () => {
   const steps = world.buildReplay(['p002'],[
     {item_id:'p002',accepted_at:stamp(1),removed_at:stamp(3)},
     {item_id:'p002',accepted_at:stamp(2),removed_at:null}
   ],ids);
-  const active = world.frame(steps,3);
-  assert.equal(typeof active.get,'function');
+  assert.equal(steps.length,1);
+  const active = world.frame(steps,1);
   assert.equal(active.get('p002').archived,false);
   assert.equal(active.get('p002').at,Date.parse(stamp(2)));
 });

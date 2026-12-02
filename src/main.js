@@ -3,6 +3,7 @@ import { describeSwatches, paintRepeats, selectFragment } from './tile-view.js';
 import { startWorld } from './world-controls.js';
 import { slotStatus } from './world.js';
 import { drawIsland } from './landscape.js';
+import { countLine, readBoard } from './count.js';
 
 const byId = id => document.getElementById(id);
 function node(tag, className, text) {
@@ -56,7 +57,7 @@ async function openAtlas() {
   if (!response.ok) throw new Error('Catalogue unavailable');
   const index = await response.json();
   let {palette} = index;
-  let tiles = [], openItems = [], activity, selected;
+  let tiles = [], openItems = [], activity, selected, board = null, latest;
   const filter = byId('slot-tier');
   const mapGuide = byId('map-guide');
   const mapHint = 'Select terrain · + shows a slot';
@@ -99,7 +100,9 @@ async function openAtlas() {
     activity = state;
     palette = index.palette;
     tiles = index.tiles.toSorted((a,b) => Number(b.tier === 'showcase') - Number(a.tier === 'showcase'));
-    openItems = index.openItems || [];
+    latest = [index, state];
+    // A slot the board already marks merged is no longer open, even before the next deploy.
+    openItems = (index.openItems || []).filter(item => !board?.done.has(item.item_id));
     drawSlots();
     drawIsland(byId('island'), tiles, palette, openItems.map(item => ({item,status:slotStatus(state,item.item_id)})));
     if (JSON.stringify(inventory) !== JSON.stringify(tiles) || !selected) {
@@ -108,7 +111,7 @@ async function openAtlas() {
       if (next) select(next,false);
       else selected = null;
     }
-    byId('tile-count').textContent = String(tiles.length).padStart(2,'0');
+    byId('count-line').textContent = countLine(tiles, board);
     byId('kind-count').textContent = String(new Set(tiles.map(tile => tile.kind)).size).padStart(2,'0');
     for (const id of ['hero-facts','atlas-layout','palette','index-link']) byId(id).hidden = !tiles.length;
     byId('load-state').hidden = Boolean(tiles.length);
@@ -209,6 +212,11 @@ async function openAtlas() {
   });
   publish(index, null);
   follow(true);
+  fetch('https://loopfunder.com/api/desk?action=board&project=tile-atlas',
+    {credentials:'omit', cache:'no-store', signal:AbortSignal.timeout(8000)})
+    .then(response => response.ok ? response.json() : null)
+    .then(reply => { board = readBoard(reply); if (board) publish(...latest); })
+    .catch(() => {});
   window.addEventListener('hashchange', () => follow(false));
   startWorld(index, publish);
 }

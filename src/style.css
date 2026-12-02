@@ -46,6 +46,7 @@ h1 em { color: var(--label); font-weight: normal; }
 .hero-facts { flex-wrap: wrap; margin-top: 23px; color: var(--mute); font: .72rem/1.5 var(--mono); }
 .hero-facts span + span { margin-left: 13px; padding-left: 13px; border-left: 1px solid var(--line); }
 .hero-facts b { color: var(--ink); }
+.count-line { flex-basis: 100%; margin: 0 0 8px; color: var(--ink); font: .8rem/1.5 var(--mono); text-wrap: balance; }
 .plate { isolation: isolate; position: relative; border: 1px solid var(--line); border-radius: 4px; background-color: var(--field); background-image: linear-gradient(var(--grid) 1px, transparent 1px), linear-gradient(90deg,var(--grid) 1px, transparent 1px); background-size: 21px 21px; padding: 48px 6% 42px; box-shadow: 4px 4px 0 var(--paper), 5px 5px 0 var(--line); }
 .plate-label,.compass,.plate-foot { position: absolute; }
 .plate-label { top: 15px; left: 16px; }
